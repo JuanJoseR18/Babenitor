@@ -1,5 +1,6 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui.components
 
+import com.uvitos.babenitor.data.*
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

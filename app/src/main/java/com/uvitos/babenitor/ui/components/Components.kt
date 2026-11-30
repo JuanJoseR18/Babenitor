@@ -1,5 +1,6 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui.components
 
+import com.uvitos.babenitor.model.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row

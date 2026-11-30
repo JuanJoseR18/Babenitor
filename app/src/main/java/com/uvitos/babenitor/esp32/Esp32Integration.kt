@@ -1,5 +1,6 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.esp32
 
+import com.uvitos.babenitor.model.*
 import kotlinx.coroutines.flow.StateFlow
 
 /**

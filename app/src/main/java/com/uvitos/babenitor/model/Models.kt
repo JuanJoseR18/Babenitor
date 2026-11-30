@@ -1,4 +1,4 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.model
 
 import java.util.Calendar
 import java.util.Locale

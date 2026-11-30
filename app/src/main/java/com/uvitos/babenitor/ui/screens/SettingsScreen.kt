@@ -1,5 +1,7 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui.screens
 
+import com.uvitos.babenitor.esp32.*
+import com.uvitos.babenitor.ui.components.*
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings

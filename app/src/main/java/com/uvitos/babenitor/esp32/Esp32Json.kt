@@ -1,5 +1,6 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.esp32
 
+import com.uvitos.babenitor.model.*
 import org.json.JSONObject
 
 /** JSON parsing for the boards' replies. Pure functions so they can be unit tested. */

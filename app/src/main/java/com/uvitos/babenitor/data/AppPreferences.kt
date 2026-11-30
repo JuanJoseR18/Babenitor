@@ -1,5 +1,7 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.data
 
+import com.uvitos.babenitor.esp32.*
+import com.uvitos.babenitor.model.*
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject

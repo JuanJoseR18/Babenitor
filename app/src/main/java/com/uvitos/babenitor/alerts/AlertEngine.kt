@@ -1,4 +1,7 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.alerts
+
+import com.uvitos.babenitor.esp32.*
+import com.uvitos.babenitor.model.*
 
 /** Board data older than this is not trusted for alerts and shows as "Sin datos recientes". */
 const val STALE_AFTER_MS = 30_000L

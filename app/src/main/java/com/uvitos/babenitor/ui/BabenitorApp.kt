@@ -1,5 +1,8 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui
 
+import com.uvitos.babenitor.data.*
+import com.uvitos.babenitor.model.*
+import com.uvitos.babenitor.ui.screens.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding

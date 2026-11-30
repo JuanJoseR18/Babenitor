@@ -1,4 +1,4 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.esp32
 
 import android.content.Context
 import android.net.nsd.NsdManager

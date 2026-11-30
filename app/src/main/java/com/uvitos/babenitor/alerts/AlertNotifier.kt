@@ -1,5 +1,8 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.alerts
 
+import com.uvitos.babenitor.*
+import com.uvitos.babenitor.model.*
+import com.uvitos.babenitor.service.*
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel

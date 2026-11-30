@@ -1,5 +1,9 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui.screens
 
+import com.uvitos.babenitor.alerts.*
+import com.uvitos.babenitor.esp32.*
+import com.uvitos.babenitor.model.*
+import com.uvitos.babenitor.ui.components.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

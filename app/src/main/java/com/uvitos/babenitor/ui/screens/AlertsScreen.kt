@@ -1,5 +1,7 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.ui.screens
 
+import com.uvitos.babenitor.model.*
+import com.uvitos.babenitor.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

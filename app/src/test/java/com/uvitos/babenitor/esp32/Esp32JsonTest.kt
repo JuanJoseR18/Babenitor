@@ -1,5 +1,6 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.esp32
 
+import com.uvitos.babenitor.model.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

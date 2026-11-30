@@ -1,5 +1,8 @@
 package com.uvitos.babenitor
 
+import com.uvitos.babenitor.data.*
+import com.uvitos.babenitor.service.*
+import com.uvitos.babenitor.ui.*
 import android.Manifest
 import android.os.Build
 import android.os.Bundle

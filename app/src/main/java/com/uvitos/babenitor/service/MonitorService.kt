@@ -1,5 +1,7 @@
-package com.uvitos.babenitor
+package com.uvitos.babenitor.service
 
+import com.uvitos.babenitor.alerts.*
+import com.uvitos.babenitor.data.*
 import android.app.Service
 import android.content.Context
 import android.content.Intent
