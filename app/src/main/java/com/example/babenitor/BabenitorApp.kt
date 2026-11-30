@@ -25,13 +25,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.babenitor.ui.theme.AccentBlue
 import com.example.babenitor.ui.theme.AccentIndigo
 import com.example.babenitor.ui.theme.BabenitorTheme
 import com.example.babenitor.ui.theme.TextSecondaryDark
 import com.example.babenitor.ui.theme.TextSecondaryLight
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 enum class AppTab(val label: String) {
@@ -40,12 +41,6 @@ enum class AppTab(val label: String) {
     Alertas("Alertas"),
     Ajustes("Ajustes")
 }
-
-private data class PendingAlert(
-    val title: String,
-    val detail: String,
-    val category: AlertCategory
-)
 
 private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
     AppTab.Inicio -> Icons.Default.Home
@@ -56,21 +51,27 @@ private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
 
 @Composable
 fun BabenitorApp() {
+    val repo = MonitorRepository
     var currentTab by remember { mutableStateOf(AppTab.Inicio) }
-    var darkTheme by remember { mutableStateOf(false) }
-    var connection by remember { mutableStateOf(ConnectionState.Connected) }
-    var babyDetected by remember { mutableStateOf(true) }
-    var soundState by remember { mutableStateOf(SoundState.Tranquilo) }
-    var notificationsEnabled by remember { mutableStateOf(true) }
-    var alertsPausedUntilMillis by remember { mutableStateOf<Long?>(null) }
+    val darkTheme by repo.darkTheme.collectAsStateWithLifecycle()
+    val connection by repo.connection.collectAsStateWithLifecycle()
+    val telemetry by repo.telemetry.collectAsStateWithLifecycle()
+    val zones by repo.zones.collectAsStateWithLifecycle()
+    val alerts by repo.alerts.collectAsStateWithLifecycle()
+    val pausedUntilMillis by repo.pausedUntil.collectAsStateWithLifecycle()
+    val notificationsSwitch by repo.notificationsEnabled.collectAsStateWithLifecycle()
     var listening by remember { mutableStateOf(false) }
-    var zones by remember { mutableStateOf(defaultZones()) }
-    var alerts by remember { mutableStateOf(defaultAlerts()) }
-    var nextAlertId by remember { mutableStateOf(7) }
-    var activeEventKeys by remember { mutableStateOf(emptySet<String>()) }
-    var pendingAlerts by remember { mutableStateOf(emptyMap<String, PendingAlert>()) }
 
-    val esp32Bridge = remember { Esp32BridgeFactory.create() }
+    // Re-check the Android permission whenever the app comes back to the foreground.
+    var permissionCheck by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        permissionCheck++
+        onPauseOrDispose { }
+    }
+    val notificationsEnabled = remember(notificationsSwitch, permissionCheck) {
+        notificationsSwitch && repo.canPostNotifications()
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -78,204 +79,34 @@ fun BabenitorApp() {
         scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
-    fun addAlert(title: String, detail: String, category: AlertCategory) {
-        val now = System.currentTimeMillis()
-        val id = nextAlertId
-        nextAlertId = id + 1
-        alerts = listOf(
-            AlertItem(
-                id = id,
-                title = title,
-                detail = detail,
-                time = formatClockTime(now),
-                occurredAtMillis = now,
-                category = category,
-                unread = true,
-                isToday = isSameCalendarDay(now, now)
-            )
-        ) + alerts
+    LaunchedEffect(Unit) {
+        repo.messages.collect { notify(it) }
     }
 
-    fun flushPendingAlerts() {
-        pendingAlerts.values.forEach { addAlert(it.title, it.detail, it.category) }
-        pendingAlerts = emptyMap()
-    }
-
-    fun isPaused(): Boolean =
-        alertsPausedUntilMillis?.let { it > System.currentTimeMillis() } == true
-
-    fun raiseAlertOnce(key: String, title: String, detail: String, category: AlertCategory) {
-        if (key in activeEventKeys) return
-        activeEventKeys = activeEventKeys + key
-
-        if (isPaused()) {
-            pendingAlerts = pendingAlerts + (key to PendingAlert(title, detail, category))
-            return
-        }
-        addAlert(title, detail, category)
-    }
-
-    fun clearEvent(key: String) {
-        activeEventKeys = activeEventKeys - key
-    }
-
-    fun handleConnectionChange(newState: ConnectionState) {
-        val previous = connection
-        if (previous == newState) return
-        connection = newState
-        if (!newState.liveAudioAvailable) listening = false
-
-        when {
-            newState == ConnectionState.Offline -> {
-                raiseAlertOnce(
-                    key = "phone_offline",
-                    title = "Sin conexión con Babenitor",
-                    detail = "El celular perdió la conexión con la red de la casa.",
-                    category = AlertCategory.Conexion
-                )
-            }
-
-            newState == ConnectionState.Stale -> {
-                // "Sin datos recientes" is a UI state, not a device disconnection.
-            }
-
-            !previous.cameraAvailable && newState.cameraAvailable -> {
-                clearEvent("camera_offline")
-                addAlert(
-                    "Conexión recuperada",
-                    "Dispositivo de cámara conectado de nuevo",
-                    AlertCategory.Conexion
-                )
-            }
-
-            previous.cameraAvailable && !newState.cameraAvailable -> {
-                raiseAlertOnce(
-                    key = "camera_offline",
-                    title = "Desconexión",
-                    detail = "Dispositivo de cámara desconectado: el monitoreo de ubicación y sonido no está activo.",
-                    category = AlertCategory.Conexion
-                )
-            }
-
-            !previous.temperatureAvailable && newState.temperatureAvailable -> {
-                addAlert(
-                    "Conexión recuperada",
-                    "Dispositivo de temperatura conectado de nuevo",
-                    AlertCategory.Conexion
-                )
-            }
-
-            previous.temperatureAvailable && !newState.temperatureAvailable -> {
-                raiseAlertOnce(
-                    key = "temperature_offline",
-                    title = "Desconexión",
-                    detail = "Dispositivo de temperatura desconectado: el monitoreo de temperatura no está activo.",
-                    category = AlertCategory.Conexion
-                )
-            }
-        }
-    }
-
-    fun handleSoundStateChange(newState: SoundState) {
-        val previous = soundState
-        soundState = newState
-        when (newState) {
-            SoundState.Llanto -> raiseAlertOnce(
-                key = "llanto",
-                title = "El bebé está llorando",
-                detail = "Llanto detectado en la habitación.",
-                category = AlertCategory.Llanto
-            )
-
-            SoundState.SonidoFuerte -> raiseAlertOnce(
-                key = "sonido_fuerte",
-                title = "Sonido fuerte en la habitación",
-                detail = "Se superó el umbral de sonido dentro del cuarto.",
-                category = AlertCategory.Sonido
-            )
-
-            SoundState.Tranquilo, SoundState.NoDisponible -> {
-                clearEvent("llanto")
-                clearEvent("sonido_fuerte")
-            }
-        }
-        if (previous == SoundState.NoDisponible && newState != SoundState.NoDisponible) {
-            addAlert(
-                "Conexión recuperada",
-                "El micrófono volvió a enviar audio",
-                AlertCategory.Conexion
-            )
-        }
+    LaunchedEffect(connection) {
+        if (!connection.liveAudioAvailable) listening = false
     }
 
     fun toggleListening() {
         if (!listening && !connection.liveAudioAvailable) {
-            notify("El audio en vivo solo está disponible conectado al Wi-Fi de la casa.")
+            notify("El audio en vivo aún no está disponible.")
             return
         }
         listening = !listening
-        if (esp32Bridge.isReady) {
-            scope.launch { esp32Bridge.setLiveAudio(listening) }
-        }
+        scope.launch { repo.bridge.setLiveAudio(listening) }
     }
 
-    fun pauseAlerts(minutes: Int) {
-        val until = timeAfterMinutes(minutes)
-        alertsPausedUntilMillis = until
-        if (esp32Bridge.isReady) {
-            scope.launch { esp32Bridge.setAlertsPaused(until) }
-        }
-        notify("Alertas en pausa hasta ${formatClockTime(until)}")
-    }
-
-    fun resumeAlerts() {
-        alertsPausedUntilMillis = null
-        if (esp32Bridge.isReady) {
-            scope.launch { esp32Bridge.setAlertsPaused(null) }
-        }
-        flushPendingAlerts()
-        notify("Las alertas se reanudaron.")
-    }
-
-    LaunchedEffect(alertsPausedUntilMillis) {
-        val until = alertsPausedUntilMillis ?: return@LaunchedEffect
+    // Refresh "hace X s" labels and the 24 h window.
+    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
         while (true) {
-            val remaining = until - System.currentTimeMillis()
-            if (remaining <= 0L) {
-                alertsPausedUntilMillis = null
-                flushPendingAlerts()
-                notify("Las alertas se reanudaron.")
-                break
-            }
-            delay(minOf(remaining, 1_000L))
+            nowMillis = System.currentTimeMillis()
+            delay(1_000)
         }
     }
-
-    // No ESP-32 transport is started here. This collector becomes active only
-    // when a real bridge implementation is supplied by Esp32BridgeFactory.
-    LaunchedEffect(esp32Bridge) {
-        if (!esp32Bridge.isReady) return@LaunchedEffect
-        esp32Bridge.telemetry.collect { snapshot ->
-            val lastSeen = maxOf(
-                snapshot.camera.lastSeenAtMillis,
-                snapshot.temperature.lastSeenAtMillis
-            )
-            val fresh = System.currentTimeMillis() - lastSeen <= 30_000L
-            connection = when {
-                !fresh -> ConnectionState.Stale
-                !snapshot.camera.connected -> ConnectionState.CameraOffline
-                !snapshot.temperature.connected -> ConnectionState.TemperatureOffline
-                else -> ConnectionState.Connected
-            }
-            babyDetected = snapshot.camera.babyDetected ?: false
-            handleSoundStateChange(snapshot.camera.soundState ?: SoundState.NoDisponible)
-        }
-    }
-
-    val nowMillis = System.currentTimeMillis()
     val cutoffMillis = nowMillis - 24L * 60L * 60L * 1000L
-    val visibleAlerts = alerts.filter { it.occurredAtMillis in cutoffMillis..nowMillis }
-    val pausedLabel = alertsPausedUntilMillis?.let(::formatClockTime)
+    val visibleAlerts = alerts.filter { it.occurredAtMillis >= cutoffMillis }
+    val pausedLabel = pausedUntilMillis?.let(::formatClockTime)
 
     BabenitorTheme(darkTheme = darkTheme) {
         Scaffold(
@@ -308,8 +139,8 @@ fun BabenitorApp() {
                 when (currentTab) {
                     AppTab.Inicio -> HomeScreen(
                         connection = connection,
-                        babyDetected = babyDetected,
-                        soundState = soundState,
+                        telemetry = telemetry,
+                        nowMillis = nowMillis,
                         zones = zones,
                         pausedUntil = pausedLabel,
                         listening = listening,
@@ -326,10 +157,7 @@ fun BabenitorApp() {
                         connection = connection,
                         onBack = { currentTab = AppTab.Inicio },
                         onSaveZones = { updated ->
-                            zones = updated
-                            if (esp32Bridge.isReady) {
-                                scope.launch { esp32Bridge.publishZones(updated) }
-                            }
+                            repo.saveZones(updated)
                             notify("Cambios guardados")
                         },
                         onNotify = { notify(it) }
@@ -339,19 +167,30 @@ fun BabenitorApp() {
                         alerts = visibleAlerts,
                         pausedUntil = pausedLabel,
                         onBack = { currentTab = AppTab.Inicio },
+                        onPause = { repo.pauseAlerts(it) },
+                        onResume = { repo.resumeAlerts() },
                         onMarkAllRead = {
-                            alerts = alerts.map { it.copy(unread = false) }
+                            repo.markAllRead()
                             notify("Todas las alertas están marcadas como leídas")
                         },
-                        onAlertClick = { id ->
-                            alerts = alerts.map { if (it.id == id) it.copy(unread = false) else it }
-                        }
+                        onAlertClick = { id -> repo.markRead(id) }
                     )
 
                     AppTab.Ajustes -> SettingsScreen(
                         darkTheme = darkTheme,
+                        notificationsEnabled = notificationsSwitch,
+                        notificationPermissionGranted = notificationsEnabled || repo.canPostNotifications(),
+                        telemetry = telemetry,
+                        nowMillis = nowMillis,
                         onBack = { currentTab = AppTab.Inicio },
-                        onDarkThemeChange = { darkTheme = it }
+                        onDarkThemeChange = { repo.setDarkTheme(it) },
+                        onNotificationsChange = { repo.setNotificationsEnabled(it) },
+                        manualHost = { repo.manualHost(it) },
+                        onManualHostChange = { device, host ->
+                            repo.setManualHost(device, host)
+                            notify(if (host.isNullOrBlank()) "Se usará la búsqueda automática." else "Dirección guardada.")
+                        },
+                        onProbe = { host -> repo.bridge.probe(host) }
                     )
                 }
             }

@@ -4,29 +4,34 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
 
-/**
- * UI-facing connection state. It is derived from the ESP-32 boundary in a later
- * integration step; for now the demo controls can set it explicitly.
- */
+/** UI-facing connection state, derived from both boards by [MonitorRepository]. */
 enum class ConnectionState(val label: String) {
+    Buscando("Buscando dispositivos…"),
     Connected("2 dispositivos conectados"),
     CameraOffline("1 dispositivo conectado"),
-    TemperatureOffline("1 dispositivo conectado"),
+    AudioTempOffline("1 dispositivo conectado"),
     Stale("Sin datos recientes"),
     Offline("Sin conexión")
 }
 
 val ConnectionState.cameraAvailable: Boolean
-    get() = this == ConnectionState.Connected || this == ConnectionState.TemperatureOffline
+    get() = this == ConnectionState.Connected || this == ConnectionState.AudioTempOffline
 
 val ConnectionState.temperatureAvailable: Boolean
     get() = this == ConnectionState.Connected || this == ConnectionState.CameraOffline
 
 val ConnectionState.dataFresh: Boolean
-    get() = this != ConnectionState.Stale && this != ConnectionState.Offline
+    get() = this != ConnectionState.Stale && this != ConnectionState.Offline &&
+        this != ConnectionState.Buscando
+
+/**
+ * Live audio needs the audio board's `/audio` stream, which is not written yet.
+ * Switch this to `temperatureAvailable && dataFresh` once it exists.
+ */
+const val LIVE_AUDIO_SUPPORTED = false
 
 val ConnectionState.liveAudioAvailable: Boolean
-    get() = cameraAvailable && dataFresh
+    get() = LIVE_AUDIO_SUPPORTED && temperatureAvailable && dataFresh
 
 enum class ZoneType(val label: String) {
     Segura("Zona segura"),
@@ -38,7 +43,11 @@ data class ZoneRect(
     val top: Float,
     val width: Float,
     val height: Float
-)
+) {
+    /** True when the point (0..1 of the whole camera frame) is inside this rectangle. */
+    fun contains(x: Float, y: Float): Boolean =
+        x >= left && x <= left + width && y >= top && y <= top + height
+}
 
 data class Zone(
     val id: String = UUID.randomUUID().toString(),
@@ -49,6 +58,7 @@ data class Zone(
 )
 
 enum class AlertCategory(val label: String) {
+    BocaAbajo("Boca abajo"),
     Llanto("Llanto"),
     Sonido("Sonido fuerte"),
     Zona("Zona"),
@@ -95,65 +105,3 @@ fun isSameCalendarDay(aMillis: Long, bMillis: Long): Boolean {
 
 fun timeAfterMinutes(minutes: Int): Long =
     Calendar.getInstance().apply { add(Calendar.MINUTE, minutes) }.timeInMillis
-
-private fun minutesAgo(nowMillis: Long, minutes: Int): Long =
-    Calendar.getInstance().apply {
-        timeInMillis = nowMillis
-        add(Calendar.MINUTE, -minutes)
-    }.timeInMillis
-
-fun defaultZones(): List<Zone> = listOf(
-    Zone(
-        id = "zona-cuna",
-        name = "Cuna",
-        type = ZoneType.Segura,
-        rule = "Zona segura · alerta si sale",
-        area = ZoneRect(0.08f, 0.55f, 0.34f, 0.30f)
-    ),
-    Zone(
-        id = "zona-ventana",
-        name = "Ventana",
-        type = ZoneType.Riesgo,
-        rule = "Zona de riesgo · alerta si entra",
-        area = ZoneRect(0.14f, 0.10f, 0.30f, 0.24f)
-    ),
-    Zone(
-        id = "zona-puerta",
-        name = "Puerta",
-        type = ZoneType.Riesgo,
-        rule = "Zona de riesgo · alerta si entra",
-        area = ZoneRect(0.72f, 0.42f, 0.20f, 0.34f)
-    )
-)
-
-fun defaultAlerts(nowMillis: Long = System.currentTimeMillis()): List<AlertItem> {
-    fun alert(
-        id: Int,
-        minutesAgoValue: Int,
-        title: String,
-        detail: String,
-        category: AlertCategory,
-        unread: Boolean = false
-    ): AlertItem {
-        val occurredAt = minutesAgo(nowMillis, minutesAgoValue)
-        return AlertItem(
-            id = id,
-            title = title,
-            detail = detail,
-            time = formatClockTime(occurredAt),
-            occurredAtMillis = occurredAt,
-            category = category,
-            unread = unread,
-            isToday = isSameCalendarDay(occurredAt, nowMillis)
-        )
-    }
-
-    return listOf(
-        alert(1, 12, "Llanto detectado", "Llanto continuo durante 45 s", AlertCategory.Llanto, true),
-        alert(2, 95, "Sonido fuerte", "82 dB, supera el umbral de 75 dB", AlertCategory.Sonido),
-        alert(3, 245, "Zona de riesgo", "El bebé se acercó a «Ventana»", AlertCategory.Zona),
-        alert(4, 420, "Temperatura alta", "37,9 °C, fuera del rango normal", AlertCategory.Temperatura),
-        alert(5, 1580, "Conexión recuperada", "ESP32#2", AlertCategory.Conexion),
-        alert(6, 1710, "Llanto detectado", "Llanto continuo durante 20 s", AlertCategory.Llanto)
-    )
-}

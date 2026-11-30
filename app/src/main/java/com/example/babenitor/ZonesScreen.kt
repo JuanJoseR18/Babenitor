@@ -1,11 +1,13 @@
 package com.example.babenitor
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -48,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,7 +65,6 @@ import java.util.UUID
 import kotlin.math.abs
 
 private val RoomBackground = Color(0xFF232B43)
-private val RoomFloor = Color(0xFF34405F)
 
 @Composable
 fun ZonesScreen(
@@ -82,6 +85,7 @@ fun ZonesScreen(
     val cameraAvailable = connection.cameraAvailable
     val offline = connection == ConnectionState.Offline
     val canEdit = cameraAvailable
+    val cameraImage = rememberCameraImage(CAMERA_IMAGE_CLEAN, enabled = cameraAvailable)
 
     fun startNewZone() {
         editingZoneId = null
@@ -149,6 +153,7 @@ fun ZonesScreen(
         }
 
         RoomPreview(
+            image = cameraImage,
             zones = draftZones,
             dimmed = !cameraAvailable,
             interactive = canEdit,
@@ -342,6 +347,7 @@ fun ZonesScreen(
 
 @Composable
 private fun RoomPreview(
+    image: ImageBitmap?,
     zones: List<Zone>,
     dimmed: Boolean,
     interactive: Boolean,
@@ -352,7 +358,7 @@ private fun RoomPreview(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(230.dp)
+            .aspectRatio(4f / 3f)   // camera frame is 320x240; zones are 0..1 of it
             .clip(RoundedCornerShape(18.dp))
             .background(RoomBackground)
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
@@ -360,20 +366,22 @@ private fun RoomPreview(
         val width = maxWidth
         val height = maxHeight
 
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(0.88f)
-                .fillMaxHeight(0.58f)
-                .background(RoomFloor, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = height * 0.08f)
-                .size(width * 0.26f, height * 0.05f)
-                .background(Color(0xFF3B4669), RoundedCornerShape(4.dp))
-        )
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = "Imagen de la cámara",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
+                alpha = if (dimmed) 0.4f else 1f
+            )
+        } else {
+            Text(
+                text = if (dimmed) "Cámara sin conexión" else "Cargando imagen…",
+                modifier = Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White
+            )
+        }
         zones.forEach { zone ->
             ZoneBox(
                 area = zone.area,
@@ -394,25 +402,6 @@ private fun RoomPreview(
                 label = "Nueva zona"
             )
         }
-
-        RoomLabel(
-            "Ventana",
-            Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 10.dp, top = 8.dp)
-        )
-        RoomLabel(
-            "Puerta",
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 10.dp, bottom = 10.dp)
-        )
-        RoomLabel(
-            "Cuna",
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-        )
 
         if (interactive) {
             Box(
@@ -505,16 +494,4 @@ private fun ZoneBox(
             color = Color.White
         )
     }
-}
-
-@Composable
-private fun BoxScope.RoomLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.labelSmall,
-        color = Color.White.copy(alpha = 0.92f)
-    )
 }

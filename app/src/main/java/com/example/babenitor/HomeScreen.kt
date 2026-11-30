@@ -1,5 +1,6 @@
 package com.example.babenitor
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,8 +29,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,15 +52,15 @@ import com.example.babenitor.ui.theme.AccentIndigo
 import com.example.babenitor.ui.theme.RiskRed
 import com.example.babenitor.ui.theme.SafeGreen
 import com.example.babenitor.ui.theme.WarningAmber
+import java.util.Locale
 
 private val CameraBackdrop = Color(0xFF20273D)
-private val CameraFloor = Color(0xFF303A57)
 
 @Composable
 fun HomeScreen(
     connection: ConnectionState,
-    babyDetected: Boolean,
-    soundState: SoundState,
+    telemetry: Esp32TelemetrySnapshot,
+    nowMillis: Long,
     zones: List<Zone>,
     pausedUntil: String?,
     listening: Boolean,
@@ -70,23 +75,43 @@ fun HomeScreen(
     val offline = connection == ConnectionState.Offline
     val stale = !connection.dataFresh
     val cameraAvailable = connection.cameraAvailable
-    val temperatureAvailable = connection.temperatureAvailable
     val audioAvailable = connection.liveAudioAvailable
 
+    val camera = freshCameraStatus(telemetry)
+    val audioTemp = freshAudioTempStatus(telemetry)
+    val babyDetected = camera?.present == true
+    val faceDown = camera?.faceDown == true
+    val soundState = audioTemp?.soundState ?: SoundState.NoDisponible
+    val soundAvailable = audioTemp != null && soundState != SoundState.NoDisponible
+    val zoneHere = camera?.takeIf { it.present }?.let { c -> zones.firstOrNull { it.area.contains(c.x, c.y) } }
+    val zoneProblem = camera?.takeIf { it.present }?.let { c ->
+        zones.any { z ->
+            val inside = z.area.contains(c.x, c.y)
+            (z.type == ZoneType.Segura && !inside) || (z.type == ZoneType.Riesgo && inside)
+        }
+    } == true
+
     val locationValue = when {
-        !cameraAvailable || stale -> "Sin datos recientes"
+        camera == null -> "Sin datos recientes"
         !babyDetected -> "No detectado"
-        else -> zones.firstOrNull { it.type == ZoneType.Segura }?.name?.let { "En $it" }
-            ?: "En la habitación"
+        zoneHere != null -> "En ${zoneHere.name}"
+        else -> "En la habitación"
+    } + if (camera?.nearEdge == true && babyDetected) " · cerca del borde" else ""
+    val postureValue = when {
+        camera == null -> "Sin datos recientes"
+        !babyDetected -> "—"
+        else -> camera.posture.label
     }
-    val temperatureValue =
-        if (!temperatureAvailable || stale) "Temperatura no disponible" else "36,7 °C"
+    val temperatureValue = audioTemp?.temperatureCelsius
+        ?.let { String.format(Locale.forLanguageTag("es-CO"), "%.1f °C", it) }
+        ?: "Temperatura no disponible"
     val soundValue = when {
-        !audioAvailable -> "Audio no disponible"
+        !soundAvailable -> "Audio no disponible"
         soundState == SoundState.Llanto -> "Llanto"
         soundState == SoundState.SonidoFuerte -> "Sonido fuerte"
         else -> "Tranquilo"
     }
+    val lastSeen = maxOf(telemetry.camera.link.lastSeenAtMillis, telemetry.audioTemp.link.lastSeenAtMillis)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -123,7 +148,7 @@ fun HomeScreen(
         Spacer(Modifier.height(12.dp))
         val connectionError = connection == ConnectionState.Offline ||
             connection == ConnectionState.CameraOffline ||
-            connection == ConnectionState.TemperatureOffline ||
+            connection == ConnectionState.AudioTempOffline ||
             connection == ConnectionState.Stale
         StatusPill(
             text = connection.label,
@@ -133,6 +158,10 @@ fun HomeScreen(
         )
 
         Spacer(Modifier.height(14.dp))
+        if (faceDown) {
+            FaceDownBanner()
+            Spacer(Modifier.height(10.dp))
+        }
         connectionBanner(connection)?.let { (message, icon) ->
             DemoBanner(
                 text = message,
@@ -171,7 +200,7 @@ fun HomeScreen(
 
         CameraPreviewCard(
             connection = connection,
-            babyDetected = babyDetected,
+            camera = camera,
             zones = zones
         )
         Spacer(Modifier.height(14.dp))
@@ -200,41 +229,54 @@ fun HomeScreen(
                         valueColor = if (!cameraAvailable || stale) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     InfoRow(
+                        icon = Icons.Default.Person,
+                        label = "Posición",
+                        value = postureValue,
+                        valueColor = when {
+                            camera == null -> RiskRed
+                            faceDown -> RiskRed
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                    InfoRow(
                         icon = Icons.Default.Info,
                         label = "Temperatura",
                         value = temperatureValue,
-                        valueColor = if (!temperatureAvailable || stale) RiskRed else MaterialTheme.colorScheme.onSurface
+                        valueColor = if (audioTemp?.temperatureCelsius == null) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     InfoRow(
                         icon = Icons.Default.VolumeUp,
                         label = "Sonido",
                         value = soundValue,
-                        valueColor = if (!audioAvailable) RiskRed else MaterialTheme.colorScheme.onSurface
+                        valueColor = if (!soundAvailable) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val safe = camera != null && babyDetected && !faceDown && !zoneProblem
                         StatusPill(
                             text = when {
-                                !cameraAvailable || stale -> "Sin datos"
+                                camera == null -> "Sin datos"
                                 !babyDetected -> "No detectado"
+                                faceDown -> "Boca abajo"
+                                zoneProblem -> "Revisar zona"
                                 else -> "Segura"
                             },
-                            containerColor = if (cameraAvailable && babyDetected && !stale) {
-                                SafeGreen.copy(alpha = 0.16f)
-                            } else {
-                                WarningAmber.copy(alpha = 0.16f)
+                            containerColor = when {
+                                safe -> SafeGreen.copy(alpha = 0.16f)
+                                faceDown -> RiskRed.copy(alpha = 0.16f)
+                                else -> WarningAmber.copy(alpha = 0.16f)
                             },
-                            contentColor = if (cameraAvailable && babyDetected && !stale) {
-                                SafeGreen
-                            } else {
-                                WarningAmber
+                            contentColor = when {
+                                safe -> SafeGreen
+                                faceDown -> RiskRed
+                                else -> WarningAmber
                             }
                         )
                         StatusPill(
                             text = when (soundState) {
                                 SoundState.Llanto -> "Llanto"
                                 SoundState.SonidoFuerte -> "Sonido fuerte"
-                                SoundState.Tranquilo -> if (audioAvailable) "Normal" else "—"
+                                SoundState.Tranquilo -> if (soundAvailable) "Normal" else "—"
                                 SoundState.NoDisponible -> "—"
                             },
                             containerColor = AccentBlue.copy(alpha = 0.16f),
@@ -275,8 +317,9 @@ fun HomeScreen(
                     }
 
                     val updateLabel = when {
+                        lastSeen == 0L -> "Todavía no se recibieron datos"
                         stale -> "Último dato recibido hace más de 30 s"
-                        else -> "Actualizado hace 5 s"
+                        else -> "Actualizado hace ${((nowMillis - lastSeen) / 1000L).coerceAtLeast(0L)} s"
                     }
                     Text(
                         text = updateLabel,
@@ -326,23 +369,60 @@ fun HomeScreen(
                 )
             }
         }
+        Text(
+            text = "Babenitor es una ayuda para la vigilancia y no reemplaza la supervisión de un adulto " +
+                "ni es un dispositivo médico o de seguridad certificado.",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun FaceDownBanner() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = RiskRed, contentColor = Color.White)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(32.dp))
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(
+                    text = "Bebé boca abajo",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Revisa la cuna ahora.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun CameraPreviewCard(
     connection: ConnectionState,
-    babyDetected: Boolean,
+    camera: CameraStatus?,
     zones: List<Zone>
 ) {
-    val available = connection.cameraAvailable && connection.dataFresh
     val statusMessage = when {
+        connection == ConnectionState.Buscando -> "Buscando la cámara…"
         connection == ConnectionState.Offline -> "Sin conexión con Babenitor"
-        connection == ConnectionState.Stale -> "Sin datos recientes"
         !connection.cameraAvailable -> "Cámara desconectada"
-        !babyDetected -> "No detectado"
+        camera == null -> "Sin datos recientes"
         else -> null
     }
+    val image = rememberCameraImage(CAMERA_IMAGE_DEBUG, enabled = statusMessage == null)
 
     SectionCard {
         Column(Modifier.padding(14.dp)) {
@@ -364,54 +444,48 @@ private fun CameraPreviewCard(
             }
             Spacer(Modifier.height(10.dp))
 
+            // The camera frame is 320x240; zones and the baby position are 0..1 of it.
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(190.dp)
+                    .aspectRatio(4f / 3f)
                     .clip(RoundedCornerShape(14.dp))
                     .background(CameraBackdrop)
             ) {
                 val width = maxWidth
                 val height = maxHeight
 
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth(0.90f)
-                        .fillMaxHeight(0.55f)
-                        .background(
-                            CameraFloor,
-                            RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+                if (statusMessage == null) {
+                    if (image != null) {
+                        Image(
+                            bitmap = image,
+                            contentDescription = "Imagen de la cámara",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.FillBounds
                         )
-                )
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = height * 0.10f)
-                        .size(width * 0.28f, height * 0.05f)
-                        .background(Color(0xFF3B4669), RoundedCornerShape(4.dp))
-                )
-                Box(
-                    Modifier
-                        .offset(x = width * 0.10f, y = height * 0.62f)
-                        .size(width * 0.22f, height * 0.10f)
-                        .background(Color(0xFF5A4B3C), RoundedCornerShape(6.dp))
-                )
-
-                if (available && statusMessage == null) {
+                    } else {
+                        Text(
+                            text = "Cargando imagen…",
+                            modifier = Modifier.align(Alignment.Center),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White
+                        )
+                    }
                     zones.forEach { zone ->
                         CameraZoneOverlay(zone.area, width, height, zone.type)
                     }
-                    Box(
-                        Modifier
-                            .offset(x = width * 0.46f, y = height * 0.55f)
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(SafeGreen)
-                    )
-                }
-
-                if (statusMessage != null) {
+                    if (camera != null && camera.present) {
+                        val dot = 16.dp
+                        Box(
+                            Modifier
+                                .offset(x = width * camera.x - dot / 2, y = height * camera.y - dot / 2)
+                                .size(dot)
+                                .clip(CircleShape)
+                                .background(if (camera.faceDown) RiskRed else SafeGreen)
+                                .border(2.dp, Color.White, CircleShape)
+                        )
+                    }
+                } else {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center

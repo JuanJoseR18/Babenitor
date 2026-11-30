@@ -1,84 +1,114 @@
 package com.example.babenitor
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Integration seam for the two ESP-32 devices.
+ * Integration boundary for the two ESP-32 boards.
  *
- * The Android app only talks to this interface. When the firmware/network
- * layer is ready, provide a real [Esp32Bridge] implementation in
- * [Esp32BridgeFactory]; no screen needs to know how the devices are reached.
+ * - [Esp32Device.Camara]: ESP32-CAM. Baby position, posture and the face-down alert.
+ * - [Esp32Device.AudioTemp]: second board. Sound level, crying and room temperature.
+ *
+ * Screens never talk to the boards; they read [MonitorRepository], which reads an
+ * [Esp32Bridge]. The real implementation is [HttpEsp32Bridge].
  */
-enum class Esp32Device { Camara, Temperatura }
+enum class Esp32Device(val label: String, val serviceType: String, val mdnsName: String) {
+    Camara("Cámara", "camera", "babe-cam"),
+    AudioTemp("Sonido y temperatura", "audio", "babe-audio")
+}
 
-data class Esp32DeviceTelemetry(
-    val device: Esp32Device,
-    val connected: Boolean,
-    val lastSeenAtMillis: Long,
-    val babyDetected: Boolean? = null,
-    val soundState: SoundState? = null,
-    val temperatureCelsius: Float? = null
+enum class Posture(val label: String) {
+    BocaArriba("Boca arriba"),
+    BocaAbajo("Boca abajo"),
+    Desconocida("Sin determinar");
+
+    companion object {
+        fun fromWire(value: String?): Posture = when (value) {
+            "face_up" -> BocaArriba
+            "face_down" -> BocaAbajo
+            else -> Desconocida
+        }
+    }
+}
+
+/** How the app found the board's address. */
+enum class AddressSource { Ninguna, Descubierta, Manual }
+
+data class DeviceLink(
+    val host: String? = null,
+    val source: AddressSource = AddressSource.Ninguna,
+    /** True after the board answered at least once since the app started. */
+    val everSeen: Boolean = false,
+    val connected: Boolean = false,
+    val consecutiveFailures: Int = 0,
+    /** Phone clock when the last good reply arrived. */
+    val lastSeenAtMillis: Long = 0L
+)
+
+/** Parsed `/status` of the camera board. Coordinates are 0..1 of the whole frame. */
+data class CameraStatus(
+    val present: Boolean,
+    val x: Float,
+    val y: Float,
+    val confidence: Float,
+    val posture: Posture,
+    val postureConfidence: Float,
+    val faceDown: Boolean,
+    val nearEdge: Boolean,
+    val outsideCrib: Boolean,
+    /** How old the board's own result was when it answered. */
+    val ageMillis: Long
+)
+
+/** Parsed `/status` of the audio/temperature board (API agreed in task.md). */
+data class AudioTempStatus(
+    val temperatureCelsius: Float?,
+    val humidity: Float?,
+    val soundDb: Float?,
+    val soundState: SoundState,
+    val ageMillis: Long
+)
+
+data class CameraTelemetry(
+    val link: DeviceLink = DeviceLink(),
+    val status: CameraStatus? = null
+)
+
+data class AudioTempTelemetry(
+    val link: DeviceLink = DeviceLink(),
+    val status: AudioTempStatus? = null
 )
 
 data class Esp32TelemetrySnapshot(
-    val camera: Esp32DeviceTelemetry,
-    val temperature: Esp32DeviceTelemetry,
-    val receivedAtMillis: Long
+    val camera: CameraTelemetry = CameraTelemetry(),
+    val audioTemp: AudioTempTelemetry = AudioTempTelemetry(),
+    val receivedAtMillis: Long = 0L
 )
 
-interface Esp32Bridge {
-    /** False until the real Wi-Fi/HTTP/MQTT transport is implemented. */
-    val isReady: Boolean
+/** Reply of `GET /info`. */
+data class DeviceInfo(val type: String, val name: String, val firmware: String)
 
-    /** Latest telemetry emitted by the devices. */
+interface Esp32Bridge {
+    /** Latest telemetry from both boards. */
     val telemetry: StateFlow<Esp32TelemetrySnapshot>
 
-    /** Send the configured zones to the camera device. */
-    suspend fun publishZones(zones: List<Zone>)
+    /** Start discovery and polling. Calling it again while running does nothing. */
+    fun start()
 
-    /** Start or stop the local-only live audio stream. */
-    suspend fun setLiveAudio(active: Boolean)
+    /** Stop discovery and polling. */
+    fun stop()
 
-    /** Keep the pause window in sync with the devices. */
-    suspend fun setAlertsPaused(untilMillis: Long?)
-}
+    /** Set (or clear with null) a manual IP/host that overrides discovery. */
+    fun setManualHost(device: Esp32Device, host: String?)
 
-object Esp32BridgeFactory {
-    fun create(): Esp32Bridge = PendingEsp32Bridge
-}
+    /** One-off `GET /info` against [host], for the "test connection" button. */
+    suspend fun probe(host: String): Result<DeviceInfo>
 
-/**
- * Placeholder implementation. It deliberately does not open sockets, discover
- * devices, or send commands. Calls are guarded by [Esp32Bridge.isReady] in the
- * app, so the prototype keeps working locally.
- */
-private object PendingEsp32Bridge : Esp32Bridge {
-    override val isReady: Boolean = false
+    /** Download a JPEG from the camera board (`/debug.jpg` or `/capture`). Null when unavailable. */
+    suspend fun fetchCameraImage(path: String): ByteArray?
 
-    private val _telemetry = MutableStateFlow(
-        Esp32TelemetrySnapshot(
-            camera = Esp32DeviceTelemetry(
-                device = Esp32Device.Camara,
-                connected = false,
-                lastSeenAtMillis = 0L
-            ),
-            temperature = Esp32DeviceTelemetry(
-                device = Esp32Device.Temperatura,
-                connected = false,
-                lastSeenAtMillis = 0L
-            ),
-            receivedAtMillis = 0L
-        )
-    )
-    override val telemetry: StateFlow<Esp32TelemetrySnapshot> = _telemetry
+    /** Zones are evaluated in the app, so this is a no-op for now. */
+    suspend fun publishZones(zones: List<Zone>) = Unit
 
-    override suspend fun publishZones(zones: List<Zone>) = notReady()
-    override suspend fun setLiveAudio(active: Boolean) = notReady()
-    override suspend fun setAlertsPaused(untilMillis: Long?) = notReady()
-
-    private fun notReady(): Nothing =
-        throw UnsupportedOperationException(
-            "La conexión con ESP-32 se habilitará en la siguiente etapa."
-        )
+    /** Live audio needs the audio board's `/audio` stream, which does not exist yet. */
+    suspend fun setLiveAudio(active: Boolean) = Unit
 }
