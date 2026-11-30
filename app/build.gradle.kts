@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.babenitor"
+    namespace = "com.uvitos.babenitor"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.babenitor"
+        applicationId = "com.uvitos.babenitor"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
