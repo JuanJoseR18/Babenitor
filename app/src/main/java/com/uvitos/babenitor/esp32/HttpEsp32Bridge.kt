@@ -64,14 +64,14 @@ class HttpEsp32Bridge(
         stopDiscovery()
     }
 
+    /** An address outside the home network is ignored, so discovery takes over. */
     override fun setManualHost(device: Esp32Device, host: String?) {
-        val clean = host?.trim()?.removePrefix("http://")?.trimEnd('/')
-        if (clean.isNullOrEmpty()) manual.remove(device) else manual[device] = clean
+        val clean = LocalHost.normalize(host)
+        if (clean == null) manual.remove(device) else manual[device] = clean
     }
 
     override suspend fun probe(host: String): Result<DeviceInfo> = runCatching {
-        val clean = host.trim().removePrefix("http://").trimEnd('/')
-        Esp32Json.parseInfo(String(httpGet(clean, "/info"), Charsets.UTF_8))
+        Esp32Json.parseInfo(String(httpGet(host, "/info"), Charsets.UTF_8))
     }
 
     override suspend fun fetchCameraImage(path: String): ByteArray? {
@@ -150,12 +150,14 @@ class HttpEsp32Bridge(
         }
     }
 
+    /** Every request goes through here, so this is where traffic is kept on the home network. */
     private suspend fun httpGet(
         host: String,
         path: String,
         readTimeoutMs: Int = 3_000
     ): ByteArray = withContext(Dispatchers.IO) {
-        val conn = URL("http://$host$path").openConnection() as HttpURLConnection
+        val localHost = requireNotNull(LocalHost.normalize(host)) { "$host is not on the home network" }
+        val conn = URL("http://$localHost$path").openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 2_000
             conn.readTimeout = readTimeoutMs
@@ -216,7 +218,8 @@ class HttpEsp32Bridge(
             val address = resolved.host ?: continue
             val host = if (address is Inet6Address) "[${address.hostAddress}]" else address.hostAddress ?: continue
             val port = resolved.port
-            discovered[device] = if (port == 80 || port <= 0) host else "$host:$port"
+            // Ignore anything that is not on the home network.
+            discovered[device] = LocalHost.normalize(if (port == 80 || port <= 0) host else "$host:$port") ?: continue
             Log.i(TAG, "Found ${device.name} at ${discovered[device]}")
         }
     }

@@ -190,6 +190,7 @@ private fun DeviceCard(
     var probeResult by remember(device) { mutableStateOf<String?>(null) }
     var probing by remember(device) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val hostValid = hostField.isBlank() || LocalHost.isLocal(hostField)
 
     val (statusText, statusColor) = when {
         link.connected -> "Conectado" to SafeGreen
@@ -231,6 +232,10 @@ private fun DeviceCard(
                 onValueChange = { hostField = it; probeResult = null },
                 label = { Text("IP manual (opcional)") },
                 placeholder = { Text("192.168.1.50") },
+                isError = !hostValid,
+                supportingText = if (hostValid) null else {
+                    { Text("Escribe la dirección de la placa en la red de tu casa, por ejemplo 192.168.1.50.") }
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth()
@@ -238,7 +243,7 @@ private fun DeviceCard(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    enabled = !probing && (hostField.isNotBlank() || link.host != null),
+                    enabled = !probing && hostValid && (hostField.isNotBlank() || link.host != null),
                     onClick = {
                         val target = hostField.ifBlank { link.host.orEmpty() }
                         probing = true
@@ -259,8 +264,8 @@ private fun DeviceCard(
                     }
                 ) { Text("Probar") }
                 OutlinedButton(
-                    enabled = hostField.trim() != savedHost.orEmpty(),
-                    onClick = { onManualHostChange(device, hostField.ifBlank { null }) }
+                    enabled = hostValid && hostField.trim() != savedHost.orEmpty(),
+                    onClick = { onManualHostChange(device, LocalHost.normalize(hostField)) }
                 ) { Text("Guardar") }
                 if (savedHost != null) {
                     TextButton(onClick = {

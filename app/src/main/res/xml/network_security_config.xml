@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The ESP32 boards only speak plain http:// on the home LAN, and their IPs are not
-  known in advance (domain-config cannot match IP ranges), so cleartext is allowed.
+  known in advance (domain-config cannot match IP ranges), so cleartext is allowed
+  here and restricted in code instead: esp32/LocalHost.kt only lets requests go to
+  private or link-local addresses and .local names, and every request is checked.
   The app makes no other network requests.
 -->
 <network-security-config>
