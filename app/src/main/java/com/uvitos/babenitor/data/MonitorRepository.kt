@@ -113,7 +113,7 @@ object MonitorRepository {
             DeviceAlerts.evaluate(snapshot, now, monitoringStartedAt)
         tracker.activeKeys.filter { it !in conditions }.forEach { key ->
             tracker.clear(key)
-            DeviceAlerts.deviceOf(key)?.let { addAlert(FiredAlert(DeviceAlerts.reconnected(it), now)) }
+            DeviceAlerts.noticeWhenCleared(key, conditions)?.let { addAlert(FiredAlert(it, now)) }
         }
         conditions.forEach { (key, c) -> raiseAlertOnce(key, c, now) }
     }
@@ -213,6 +213,6 @@ object MonitorRepository {
         ConnectionState.AudioTempOffline -> "Cámara conectada · sensor de sonido sin conexión"
         ConnectionState.CameraOffline -> "Cámara sin conexión · sensor de sonido conectado"
         ConnectionState.Stale -> "Sin datos recientes de los dispositivos"
-        ConnectionState.Offline -> "Sin conexión con los dispositivos"
+        ConnectionState.Offline -> "Sin conexión con Babenitor"
     }
 }

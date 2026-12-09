@@ -133,7 +133,9 @@ monitoring started), the app raises "Dispositivo de sonido y temperatura
 desconectado: el monitoreo de sonido y temperatura no está activo." If it answers
 but `age_ms` is over 30 000, the app raises the same alert with "sin datos
 recientes". When it is back, the app posts "Dispositivo de sonido y temperatura
-conectado de nuevo". These alerts are not held back by a pause. Keep
+conectado de nuevo". If neither board answers (for example, the phone left the
+home Wi-Fi), the app raises a single "Sin conexión con Babenitor" alert instead
+of one per board. These alerts are not held back by a pause. Keep
 `/status` fast: return the last stored readings and don't measure during the
 request.
 

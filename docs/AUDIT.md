@@ -15,12 +15,12 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 49 |
-| Parcial | 13 |
+| Cumple | 50 |
+| Parcial | 12 |
 | Falta | 9 |
 | Incorrecto | 8 |
 | Sobra | 3 |
@@ -29,7 +29,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 9 |
-| Media | 8 |
+| Media | 7 |
 | Baja | 16 |
 
 **Las 3 cosas más graves:**
@@ -155,7 +155,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | A-81 | HU-10 CA-1 umbral de tiempo, Spec §7 | Cumple (paso 17) | Media | `esp32/HttpEsp32Bridge.kt:252-254`: 3 consultas fallidas seguidas, no un tiempo. Con 2 s de conexión + 3 s de lectura, el aviso tarda de 3 a ~18 s | Constante de tiempo con nombre, con valor provisional (P8) |
 | A-82 | HU-10 | Cumple (paso 17) | Media | `MonitorRepository.kt:124` exige que el dispositivo haya estado conectado. Si la app arranca (o Android reinicia el servicio) con una placa apagada, no hay alerta, solo el estado "1 dispositivo conectado" | Alertar también cuando una placa no responde tras el tiempo de gracia de búsqueda |
 | A-83 | HU-10 CA-2 texto | Cumple (paso 17) | Baja | `MonitorRepository.kt:133-136`: "Conexión recuperada" / "Cámara conectada de nuevo." | "Dispositivo de [cámara / temperatura] conectado de nuevo" |
-| A-84 | HU-10 CA-3 el celular pierde la red | Parcial | Media | No hay verificación de la red del celular. "Sin conexión con Babenitor" aparece solo si fallan las dos placas (`Components.kt:190`, `HomeScreen.kt:424`) y además salen dos alertas que culpan a los dispositivos | Detectar que el celular no está en Wi-Fi o que ninguna placa responde; mostrar el texto y no culpar a las placas (P9) |
+| A-84 | HU-10 CA-3 el celular pierde la red | Cumple (paso 18) | Media | No hay verificación de la red del celular. "Sin conexión con Babenitor" aparece solo si fallan las dos placas (`Components.kt:190`, `HomeScreen.kt:424`) y además salen dos alertas que culpan a los dispositivos | Detectar que el celular no está en Wi-Fi o que ninguna placa responde; mostrar el texto y no culpar a las placas (P9) |
 | A-85 | Spec §4 (la desconexión no se silencia) | Cumple (paso 2) | **Bloqueante** | `MonitorRepository.kt:129-131` → `raiseAlertOnce` (`:149-151`): la desconexión tiene `bypassPause = false` y queda retenida durante la pausa | La desconexión no se retiene durante la pausa |
 | A-86 | Matriz §10 HU-10, HU-11, HU-12 | Cumple (paso 2: deduplicación y pausa en `alerts/AlertTracker.kt`; paso 17: desconexión en `alerts/DeviceAlerts.kt`, las dos con pruebas) | Media | La desconexión, la deduplicación y la pausa viven en `MonitorRepository` (objeto Android) sin pruebas | Sacar esa lógica a una clase pura y probarla |
 
@@ -458,7 +458,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: apagar y encender cada placa.
   - Depende: paso 2.
 
-- [ ] **Paso 18. HU-10 CA-3: el celular sale de la red**
+- [x] **Paso 18. HU-10 CA-3: el celular sale de la red** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 42 pruebas, 0 fallos (`DeviceAlertsTest` 4 nuevas, 2 ajustadas). Cambio respecto al plan: no se usa `ConnectivityManager`. Sin el Wi-Fi de la casa ninguna placa puede responder, así que la regla "ninguna placa responde" (en `alerts/DeviceAlerts.kt`) cubre los dos casos de P9 con el mismo texto y sin código de Android nuevo. Cuando las dos placas callan sale una sola alerta "Sin conexión con Babenitor" (detalle: "El celular no se comunica con ningún dispositivo: el monitoreo no está activo. Revisa que el celular esté conectado al Wi-Fi de la casa."); una alerta de placa que pasa a "Sin conexión" no genera un "conectado de nuevo" falso; al volver sale "Conexión con Babenitor recuperada" (texto nuevo, por confirmar). Inicio ya mostraba "Sin conexión con Babenitor" en lugar del estado; la notificación permanente ahora dice lo mismo. Pendiente la prueba manual.
   - Objetivo: si el celular no está en Wi-Fi o no responde ninguna placa, se muestra "Sin conexión con Babenitor" y sale una sola notificación con ese texto, no dos de dispositivo (P9).
   - Cierra: A-84.
   - Archivos: `esp32/HttpEsp32Bridge.kt` (estado del Wi-Fi del celular con `ConnectivityManager`, que ya está disponible por `ACCESS_NETWORK_STATE`); `alerts/AlertTracker.kt` (la regla); `ui/screens/HomeScreen.kt`; `app/src/test/.../alerts/AlertTrackerTest.kt`.
