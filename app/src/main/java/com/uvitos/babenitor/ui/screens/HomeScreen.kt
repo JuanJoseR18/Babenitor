@@ -4,26 +4,17 @@ import com.uvitos.babenitor.alerts.*
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.model.*
 import com.uvitos.babenitor.ui.components.*
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -32,7 +23,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,11 +35,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.uvitos.babenitor.ui.theme.AccentBlue
 import com.uvitos.babenitor.ui.theme.AccentIndigo
@@ -57,8 +44,6 @@ import com.uvitos.babenitor.ui.theme.RiskRed
 import com.uvitos.babenitor.ui.theme.SafeGreen
 import com.uvitos.babenitor.ui.theme.WarningAmber
 import java.util.Locale
-
-private val CameraBackdrop = Color(0xFF20273D)
 
 @Composable
 fun HomeScreen(
@@ -201,13 +186,6 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(10.dp))
         }
-
-        CameraPreviewCard(
-            connection = connection,
-            camera = camera,
-            zones = zones
-        )
-        Spacer(Modifier.height(14.dp))
 
         if (!offline) {
             SectionCard {
@@ -411,136 +389,4 @@ private fun FaceDownBanner() {
             }
         }
     }
-}
-
-@Composable
-private fun CameraPreviewCard(
-    connection: ConnectionState,
-    camera: CameraStatus?,
-    zones: List<Zone>
-) {
-    val statusMessage = when {
-        connection == ConnectionState.Buscando -> "Buscando la cámara…"
-        connection == ConnectionState.Offline -> "Sin conexión con Babenitor"
-        !connection.cameraAvailable -> "Cámara desconectada"
-        camera == null -> "Sin datos recientes"
-        else -> null
-    }
-    val image = rememberCameraImage(CAMERA_IMAGE_DEBUG, enabled = statusMessage == null)
-
-    SectionCard {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Cámara de la habitación",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                StatusPill(
-                    text = if (statusMessage == null) "EN VIVO" else "SIN SEÑAL",
-                    containerColor = if (statusMessage == null) {
-                        SafeGreen.copy(alpha = 0.16f)
-                    } else {
-                        RiskRed.copy(alpha = 0.16f)
-                    },
-                    contentColor = if (statusMessage == null) SafeGreen else RiskRed
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-
-            // The camera frame is 320x240; zones and the baby position are 0..1 of it.
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(CameraBackdrop)
-            ) {
-                val width = maxWidth
-                val height = maxHeight
-
-                if (statusMessage == null) {
-                    if (image != null) {
-                        Image(
-                            bitmap = image,
-                            contentDescription = "Imagen de la cámara",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.FillBounds
-                        )
-                    } else {
-                        Text(
-                            text = "Cargando imagen…",
-                            modifier = Modifier.align(Alignment.Center),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
-                        )
-                    }
-                    zones.forEach { zone ->
-                        CameraZoneOverlay(zone.area, width, height, zone.type)
-                    }
-                    if (camera != null && camera.present) {
-                        val dot = 16.dp
-                        Box(
-                            Modifier
-                                .offset(x = width * camera.x - dot / 2, y = height * camera.y - dot / 2)
-                                .size(dot)
-                                .clip(CircleShape)
-                                .background(if (camera.faceDown) RiskRed else SafeGreen)
-                                .border(2.dp, Color.White, CircleShape)
-                        )
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.WifiOff,
-                                contentDescription = null,
-                                tint = RiskRed,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = statusMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = if (statusMessage == null) {
-                    "Vista local · no se guardan grabaciones"
-                } else {
-                    "La imagen no está disponible en este momento."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun CameraZoneOverlay(
-    area: ZoneRect,
-    width: Dp,
-    height: Dp,
-    type: ZoneType
-) {
-    val color = if (type == ZoneType.Segura) SafeGreen else RiskRed
-    Box(
-        modifier = Modifier
-            .offset(x = width * area.left, y = height * area.top)
-            .size(width * area.width, height * area.height)
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.18f))
-            .border(1.dp, color.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
-    )
 }

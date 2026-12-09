@@ -104,7 +104,7 @@ interface Esp32Bridge {
     /** One-off `GET /info` against [host], for the "test connection" button. */
     suspend fun probe(host: String): Result<DeviceInfo>
 
-    /** Download a JPEG from the camera board (`/debug.jpg` or `/capture`). Null when unavailable. */
+    /** Download a JPEG from the camera board (`/capture`). Null when unavailable. */
     suspend fun fetchCameraImage(path: String): ByteArray?
 
     /** Zones are evaluated in the app, so this is a no-op for now. */

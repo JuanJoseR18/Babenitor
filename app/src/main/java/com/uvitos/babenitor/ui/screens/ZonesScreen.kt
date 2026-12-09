@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,7 +88,7 @@ fun ZonesScreen(
     val cameraAvailable = connection.cameraAvailable
     val offline = connection == ConnectionState.Offline
     val canEdit = cameraAvailable
-    val cameraImage = rememberCameraImage(CAMERA_IMAGE_CLEAN, enabled = cameraAvailable)
+    val snapshot = rememberCameraSnapshot(enabled = cameraAvailable)
 
     fun startNewZone() {
         editingZoneId = null
@@ -155,7 +156,8 @@ fun ZonesScreen(
         }
 
         RoomPreview(
-            image = cameraImage,
+            image = snapshot.image,
+            loading = snapshot.loading,
             zones = draftZones,
             dimmed = !cameraAvailable,
             interactive = canEdit,
@@ -164,7 +166,28 @@ fun ZonesScreen(
             onAreaSelected = { onAreaSelected(it) }
         )
 
-        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    snapshot.loading -> "Cargando foto…"
+                    snapshot.failed && snapshot.image != null -> "No se pudo actualizar: se muestra la foto anterior."
+                    else -> "La foto no se actualiza sola."
+                },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(
+                onClick = { snapshot.refresh() },
+                enabled = cameraAvailable && !snapshot.loading
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Actualizar foto")
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatusPill("Zona segura", SafeGreen.copy(alpha = 0.16f), SafeGreen)
             StatusPill("Zona de riesgo", RiskRed.copy(alpha = 0.16f), RiskRed)
@@ -350,6 +373,7 @@ fun ZonesScreen(
 @Composable
 private fun RoomPreview(
     image: ImageBitmap?,
+    loading: Boolean,
     zones: List<Zone>,
     dimmed: Boolean,
     interactive: Boolean,
@@ -378,7 +402,11 @@ private fun RoomPreview(
             )
         } else {
             Text(
-                text = if (dimmed) "Cámara sin conexión" else "Cargando imagen…",
+                text = when {
+                    dimmed -> "Cámara sin conexión"
+                    loading -> "Cargando foto…"
+                    else -> "No se pudo cargar la foto."
+                },
                 modifier = Modifier.align(Alignment.Center),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White

@@ -4,52 +4,61 @@ import com.uvitos.babenitor.data.*
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Refresh period of the camera image. The board produces a new frame every ~500–700 ms. */
-const val CAMERA_IMAGE_REFRESH_MS = 600L
-
-/** Image paths on the camera board. */
-const val CAMERA_IMAGE_DEBUG = "/debug.jpg"   // with detections drawn
-const val CAMERA_IMAGE_CLEAN = "/capture"     // plain frame, for drawing zones
+/** Plain camera frame, used to draw the zones on. */
+const val CAMERA_SNAPSHOT_PATH = "/capture"
 
 /**
- * Latest camera frame, refreshed every [CAMERA_IMAGE_REFRESH_MS] only while the
- * calling screen is on display and the app is in the foreground. Leaving the
- * screen or the app stops the downloads. Keeps the last good frame on errors.
+ * One photo of the room, for the Zonas screen. There is no live video (spec §8):
+ * a photo is requested when the screen opens, when the camera becomes available,
+ * and each time [refresh] is called. A failed request keeps the previous photo.
  */
-@Composable
-fun rememberCameraImage(path: String, enabled: Boolean): ImageBitmap? {
-    var image by remember(path) { mutableStateOf<ImageBitmap?>(null) }
-    val lifecycleOwner = LocalLifecycleOwner.current
+@Stable
+class CameraSnapshot {
+    var image by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    /** The last request returned no usable photo. */
+    var failed by mutableStateOf(false)
+        private set
+    internal var requests by mutableIntStateOf(0)
+        private set
 
-    LaunchedEffect(path, enabled, lifecycleOwner) {
-        if (!enabled) return@LaunchedEffect
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                val started = System.currentTimeMillis()
-                val bytes = MonitorRepository.bridge.fetchCameraImage(path)
-                if (bytes != null) {
-                    val decoded = withContext(Dispatchers.Default) {
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                    }
-                    if (decoded != null) image = decoded
-                }
-                val elapsed = System.currentTimeMillis() - started
-                delay((CAMERA_IMAGE_REFRESH_MS - elapsed).coerceAtLeast(100L))
+    fun refresh() {
+        requests++
+    }
+
+    internal suspend fun load() {
+        loading = true
+        try {
+            val bytes = MonitorRepository.bridge.fetchCameraImage(CAMERA_SNAPSHOT_PATH)
+            val decoded = bytes?.let {
+                withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
             }
+            if (decoded != null) image = decoded
+            failed = decoded == null
+        } finally {
+            loading = false
         }
     }
-    return image
+}
+
+@Composable
+fun rememberCameraSnapshot(enabled: Boolean): CameraSnapshot {
+    val snapshot = remember { CameraSnapshot() }
+    LaunchedEffect(enabled, snapshot.requests) {
+        if (enabled) snapshot.load()
+    }
+    return snapshot
 }

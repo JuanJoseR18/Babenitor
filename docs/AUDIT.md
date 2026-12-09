@@ -15,22 +15,22 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 41 |
-| Parcial | 17 |
+| Cumple | 44 |
+| Parcial | 16 |
 | Falta | 9 |
 | Incorrecto | 10 |
-| Sobra | 5 |
+| Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 10 |
-| Media | 13 |
-| Baja | 18 |
+| Alta | 9 |
+| Media | 12 |
+| Baja | 17 |
 
 **Las 3 cosas más graves:**
 
@@ -70,9 +70,9 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | A-02 | Spec §2, Acta RF-04 y RF-07 | Cumple | — | `esp32/Esp32Integration.kt:15-18`: placa "Cámara" + placa "Sonido y temperatura", lo que coincide con el hardware real (P1). Pendiente: la spec §2 (en `Babenitor-Doc`) y la descripción de `temperature_c` en `docs/AUDIO_BOARD_API.md` (paso 12) | — |
 | A-03 | Spec §2 `/info` | Cumple | — | `esp32/Esp32Integration.kt:17` `type=audio` corresponde a la placa de sonido y temperatura (P1) | — |
 | A-04 | Spec §2 eventos de movimiento | Falta | Alta | `esp32/Esp32Json.kt:11-22` solo lee `face_down` y `posture`; la spec no nombra los campos de caída ni de movimiento anormal | Acordar los nombres de los campos (P2), luego el parser y sus pruebas |
-| A-05 | Spec §2 (`/capture` solo en Zonas), §8 (video fuera de alcance) | Sobra | Alta | `ui/screens/HomeScreen.kt:429` pide `/debug.jpg` cada 600 ms (`ui/components/CameraImage.kt:21,40-52`), con la etiqueta "EN VIVO" (`HomeScreen.kt:440`) | Quitar la imagen de Inicio y dejar el estado en texto (P3). Además baja la carga del ESP32-CAM, que es el riesgo técnico principal |
-| A-06 | HU-01, Spec §2 | Parcial | Media | `ui/screens/ZonesScreen.kt:90` refresca `/capture` cada 600 ms mientras Zonas está abierta | Pedir una sola foto al abrir, con un botón "Actualizar foto" |
-| A-07 | Spec §2 | Sobra | Baja | `ui/components/CameraImage.kt:24` usa `/debug.jpg`, que no está en el contrato | Se va con A-05 |
+| A-05 | Spec §2 (`/capture` solo en Zonas), §8 (video fuera de alcance) | Cumple (paso 22) | Alta | `ui/screens/HomeScreen.kt:429` pide `/debug.jpg` cada 600 ms (`ui/components/CameraImage.kt:21,40-52`), con la etiqueta "EN VIVO" (`HomeScreen.kt:440`) | Quitar la imagen de Inicio y dejar el estado en texto (P3). Además baja la carga del ESP32-CAM, que es el riesgo técnico principal |
+| A-06 | HU-01, Spec §2 | Cumple (paso 22) | Media | `ui/screens/ZonesScreen.kt:90` refresca `/capture` cada 600 ms mientras Zonas está abierta | Pedir una sola foto al abrir, con un botón "Actualizar foto" |
+| A-07 | Spec §2 | Cumple (paso 22) | Baja | `ui/components/CameraImage.kt:24` usa `/debug.jpg`, que no está en el contrato | Se va con A-05 |
 
 ### 2.2 HU-08 Estado reciente (Must)
 
@@ -497,7 +497,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
 
 ### Bloque E — Quitar lo que Sobra (aprobado)
 
-- [ ] **Paso 22. Cámara: fuera de Inicio, una foto en Zonas**
+- [x] **Paso 22. Cámara: fuera de Inicio, una foto en Zonas** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 32 pruebas, 0 fallos. `CameraImage.kt` pasa a `CameraSnapshot`: una petición a `/capture` al abrir Zonas, otra cuando la cámara vuelve a estar disponible y otra por cada toque de "Actualizar foto" (deshabilitado mientras carga); si falla, se conserva la foto anterior. Inicio ya no pide imágenes; "Sin conexión con Babenitor" sigue saliendo por el banner de conexión. Pendiente la prueba manual con el monitor serie.
   - Objetivo: Inicio no pide imágenes; Zonas pide una foto de `/capture` al abrir y otra con "Actualizar foto".
   - Cierra: A-05, A-06, A-07.
   - Archivos: `ui/components/CameraImage.kt` (una petición por apertura o por toque); `ui/screens/HomeScreen.kt` (se quita `CameraPreviewCard`; el estado queda en texto); `ui/screens/ZonesScreen.kt`.
