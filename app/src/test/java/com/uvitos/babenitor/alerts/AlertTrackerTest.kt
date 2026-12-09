@@ -12,7 +12,7 @@ class AlertTrackerTest {
 
     private val crying = AlertCondition("El bebé está llorando", "Llanto detectado.", AlertCategory.Llanto)
     private val faceDown = AlertCondition("Bebé boca abajo", "Revisa la cuna.", AlertCategory.BocaAbajo, bypassPause = true)
-    private val disconnected = AlertCondition("Desconexión", "Cámara desconectada.", AlertCategory.Conexion, bypassPause = true)
+    private val disconnected = AlertCondition("Dispositivo de cámara desconectado", "Cámara desconectada.", AlertCategory.Conexion, bypassPause = true)
 
     private fun pausedTracker(until: Long = 900_000L) = AlertTracker().apply { pause(until) }
 
@@ -38,7 +38,7 @@ class AlertTrackerTest {
     @Test
     fun disconnectionDuringPauseIsNotifiedAtOnce() {
         val tracker = pausedTracker()
-        assertEquals(FiredAlert(disconnected, 1_000L), tracker.raise("desconexion_Camara", disconnected, 1_000L))
+        assertEquals(FiredAlert(disconnected, 1_000L), tracker.raise("dispositivo_Camara", disconnected, 1_000L))
         assertTrue(tracker.resume().isEmpty())
     }
 

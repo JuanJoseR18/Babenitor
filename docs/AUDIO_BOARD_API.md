@@ -128,8 +128,12 @@ connects. Otherwise reopen the access point.
 | Offline after | 3 failed polls in a row (non-200, timeout or invalid JSON) |
 | Max response size | 16 KiB for `/status` and `/info` (larger replies count as a failed poll) |
 
-When the board goes from connected to offline, the app raises a "Desconexión"
-alert. When it answers again, the app raises "Conexión recuperada". Keep
+When the board has not answered for **15 s** (or never answered, 20 s after
+monitoring started), the app raises "Dispositivo de sonido y temperatura
+desconectado: el monitoreo de sonido y temperatura no está activo." If it answers
+but `age_ms` is over 30 000, the app raises the same alert with "sin datos
+recientes". When it is back, the app posts "Dispositivo de sonido y temperatura
+conectado de nuevo". These alerts are not held back by a pause. Keep
 `/status` fast: return the last stored readings and don't measure during the
 request.
 

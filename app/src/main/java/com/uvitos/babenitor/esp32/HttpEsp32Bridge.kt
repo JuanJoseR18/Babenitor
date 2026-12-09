@@ -30,7 +30,8 @@ import kotlin.coroutines.resume
  * Addresses come from mDNS (service `_babenitor._tcp`, TXT `type=camera|audio`) or
  * from a manual IP saved in Ajustes; a manual IP wins over discovery. Each board's
  * `/status` is polled every [POLL_INTERVAL_MS]; after [OFFLINE_AFTER_FAILURES]
- * failed polls in a row the board counts as disconnected.
+ * failed polls in a row the board shows as disconnected. The disconnection alert
+ * does not use this count: it is decided by time in `alerts/DeviceAlerts.kt`.
  */
 class HttpEsp32Bridge(
     context: Context,

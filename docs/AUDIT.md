@@ -15,22 +15,22 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 44 |
-| Parcial | 16 |
+| Cumple | 49 |
+| Parcial | 13 |
 | Falta | 9 |
-| Incorrecto | 10 |
+| Incorrecto | 8 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 9 |
-| Media | 12 |
-| Baja | 17 |
+| Media | 8 |
+| Baja | 16 |
 
 **Las 3 cosas más graves:**
 
@@ -151,13 +151,13 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
-| A-80 | HU-10 CA-1 texto | Incorrecto | Media | `MonitorRepository.kt:124-132`: "Desconexión" / "Cámara desconectada: la vigilancia de posición, zonas y boca abajo no está activa." | Texto literal "Dispositivo de [cámara / temperatura] desconectado: el monitoreo de [ubicación y sonido / temperatura] no está activo." (depende de P1) |
-| A-81 | HU-10 CA-1 umbral de tiempo, Spec §7 | Parcial | Media | `esp32/HttpEsp32Bridge.kt:252-254`: 3 consultas fallidas seguidas, no un tiempo. Con 2 s de conexión + 3 s de lectura, el aviso tarda de 3 a ~18 s | Constante de tiempo con nombre, con valor provisional (P8) |
-| A-82 | HU-10 | Parcial | Media | `MonitorRepository.kt:124` exige que el dispositivo haya estado conectado. Si la app arranca (o Android reinicia el servicio) con una placa apagada, no hay alerta, solo el estado "1 dispositivo conectado" | Alertar también cuando una placa no responde tras el tiempo de gracia de búsqueda |
-| A-83 | HU-10 CA-2 texto | Incorrecto | Baja | `MonitorRepository.kt:133-136`: "Conexión recuperada" / "Cámara conectada de nuevo." | "Dispositivo de [cámara / temperatura] conectado de nuevo" |
+| A-80 | HU-10 CA-1 texto | Cumple (paso 17) | Media | `MonitorRepository.kt:124-132`: "Desconexión" / "Cámara desconectada: la vigilancia de posición, zonas y boca abajo no está activa." | Texto literal "Dispositivo de [cámara / temperatura] desconectado: el monitoreo de [ubicación y sonido / temperatura] no está activo." (depende de P1) |
+| A-81 | HU-10 CA-1 umbral de tiempo, Spec §7 | Cumple (paso 17) | Media | `esp32/HttpEsp32Bridge.kt:252-254`: 3 consultas fallidas seguidas, no un tiempo. Con 2 s de conexión + 3 s de lectura, el aviso tarda de 3 a ~18 s | Constante de tiempo con nombre, con valor provisional (P8) |
+| A-82 | HU-10 | Cumple (paso 17) | Media | `MonitorRepository.kt:124` exige que el dispositivo haya estado conectado. Si la app arranca (o Android reinicia el servicio) con una placa apagada, no hay alerta, solo el estado "1 dispositivo conectado" | Alertar también cuando una placa no responde tras el tiempo de gracia de búsqueda |
+| A-83 | HU-10 CA-2 texto | Cumple (paso 17) | Baja | `MonitorRepository.kt:133-136`: "Conexión recuperada" / "Cámara conectada de nuevo." | "Dispositivo de [cámara / temperatura] conectado de nuevo" |
 | A-84 | HU-10 CA-3 el celular pierde la red | Parcial | Media | No hay verificación de la red del celular. "Sin conexión con Babenitor" aparece solo si fallan las dos placas (`Components.kt:190`, `HomeScreen.kt:424`) y además salen dos alertas que culpan a los dispositivos | Detectar que el celular no está en Wi-Fi o que ninguna placa responde; mostrar el texto y no culpar a las placas (P9) |
 | A-85 | Spec §4 (la desconexión no se silencia) | Cumple (paso 2) | **Bloqueante** | `MonitorRepository.kt:129-131` → `raiseAlertOnce` (`:149-151`): la desconexión tiene `bypassPause = false` y queda retenida durante la pausa | La desconexión no se retiene durante la pausa |
-| A-86 | Matriz §10 HU-10, HU-11, HU-12 | Parcial (paso 2: deduplicación y pausa ya en `alerts/AlertTracker.kt` con pruebas; falta la desconexión, paso 17) | Media | La desconexión, la deduplicación y la pausa viven en `MonitorRepository` (objeto Android) sin pruebas | Sacar esa lógica a una clase pura y probarla |
+| A-86 | Matriz §10 HU-10, HU-11, HU-12 | Cumple (paso 2: deduplicación y pausa en `alerts/AlertTracker.kt`; paso 17: desconexión en `alerts/DeviceAlerts.kt`, las dos con pruebas) | Media | La desconexión, la deduplicación y la pausa viven en `MonitorRepository` (objeto Android) sin pruebas | Sacar esa lógica a una clase pura y probarla |
 
 ### 2.10 HU-11 Una alerta por evento (Should)
 
@@ -448,7 +448,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba unitaria: evento → alerta (salta la pausa); sin evento → nada; ningún texto de la alerta contiene "convuls".
   - Depende: paso 13. **Pendiente de probar con el dispositivo.**
 
-- [ ] **Paso 17. HU-10: desconexión por tiempo y textos**
+- [x] **Paso 17. HU-10: desconexión por tiempo y textos** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 38 pruebas, 0 fallos (`DeviceAlertsTest` 7 nuevas; se quitó la prueba de `AlertEngine.ownsKey`, que ya no existe). Cambios respecto al plan: la regla vive en un archivo propio, `alerts/DeviceAlerts.kt`, y no en `AlertTracker`, que sigue solo con deduplicación y pausa; el puente no cambió (su conteo de fallos solo decide el estado que se muestra). Además (acordado al revisar BabeDetector): si la placa responde pero `age_ms` pasa de 30 s (`STALE_AFTER_MS`, cuando el motor deja de usar los datos), sale "Dispositivo de [...] sin datos recientes: el monitoreo de [...] no está activo." con la misma clave, así que no se duplica con la desconexión. Una placa que no respondió desde que empezó la vigilancia se reporta a los 20 s (`SEARCH_GRACE_MS`). Textos confirmados por el usuario. Pendiente la prueba manual.
   - Objetivo: alerta cuando una placa pasa 15 s sin datos (también si nunca respondió desde que arrancó la app), y aviso al reconectarse, con los textos de la spec adaptados a las placas reales (P1).
   - Cierra: A-80, A-81, A-82, A-83, A-86 (la parte de desconexión).
   - Archivos: `alerts/AlertTracker.kt` (constante `DISCONNECTED_AFTER_MS = 15_000`, provisional; regla por `lastSeenAtMillis`); `data/MonitorRepository.kt` (`handleDeviceLinks` sale de aquí); `esp32/HttpEsp32Bridge.kt` (el conteo de fallos deja de decidir la alerta); `app/src/test/.../alerts/AlertTrackerTest.kt`.

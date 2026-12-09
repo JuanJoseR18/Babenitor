@@ -32,7 +32,6 @@ object MonitorRepository {
     private val engine = AlertEngine()
     private var initialized = false
     private var monitoringStartedAt = 0L
-    private var lastSnapshot = Esp32TelemetrySnapshot()
 
     private val tracker = AlertTracker()
     private var pauseJob: Job? = null
@@ -108,35 +107,15 @@ object MonitorRepository {
     private fun onSnapshot(snapshot: Esp32TelemetrySnapshot) {
         if (!_monitoring.value) return
         val now = System.currentTimeMillis()
-        handleDeviceLinks(lastSnapshot, snapshot, now)
-        lastSnapshot = snapshot
         _connection.value = deriveConnection(snapshot, now, monitoringStartedAt)
 
-        val conditions = engine.evaluate(snapshot, _zones.value, now)
-        tracker.activeKeys.filter { AlertEngine.ownsKey(it) && it !in conditions }.forEach { tracker.clear(it) }
-        conditions.forEach { (key, c) -> raiseAlertOnce(key, c, now) }
-    }
-
-    private fun handleDeviceLinks(old: Esp32TelemetrySnapshot, new: Esp32TelemetrySnapshot, nowMillis: Long) {
-        fun check(device: Esp32Device, was: DeviceLink, now: DeviceLink) {
-            val key = "desconexion_${device.name}"
-            if (was.connected && !now.connected) {
-                val lost = when (device) {
-                    Esp32Device.Camara -> "la vigilancia de posición, zonas y boca abajo no está activa."
-                    Esp32Device.AudioTemp -> "la vigilancia de sonido y temperatura no está activa."
-                }
-                // A disconnection is never held back by a pause: it is the silent failure that matters most.
-                raiseAlertOnce(
-                    key,
-                    AlertCondition("Desconexión", "${device.label} desconectada: $lost", AlertCategory.Conexion, bypassPause = true),
-                    nowMillis
-                )
-            } else if (!was.connected && now.connected && tracker.clear(key)) {
-                addAlert("Conexión recuperada", "${device.label} conectada de nuevo.", AlertCategory.Conexion, nowMillis)
-            }
+        val conditions = engine.evaluate(snapshot, _zones.value, now) +
+            DeviceAlerts.evaluate(snapshot, now, monitoringStartedAt)
+        tracker.activeKeys.filter { it !in conditions }.forEach { key ->
+            tracker.clear(key)
+            DeviceAlerts.deviceOf(key)?.let { addAlert(FiredAlert(DeviceAlerts.reconnected(it), now)) }
         }
-        check(Esp32Device.Camara, old.camera.link, new.camera.link)
-        check(Esp32Device.AudioTemp, old.audioTemp.link, new.audioTemp.link)
+        conditions.forEach { (key, c) -> raiseAlertOnce(key, c, now) }
     }
 
     // ------------------------------------------------------------ alerts
@@ -145,10 +124,9 @@ object MonitorRepository {
         tracker.raise(key, condition, nowMillis)?.let(::addAlert)
     }
 
-    private fun addAlert(fired: FiredAlert) =
-        addAlert(fired.condition.title, fired.condition.detail, fired.condition.category, fired.occurredAtMillis)
-
-    private fun addAlert(title: String, detail: String, category: AlertCategory, occurredAtMillis: Long) {
+    private fun addAlert(fired: FiredAlert) {
+        val (title, detail, category) = fired.condition
+        val occurredAtMillis = fired.occurredAtMillis
         val id = (_alerts.value.maxOfOrNull { it.id } ?: 0) + 1
         val alert = AlertItem(
             id = id,

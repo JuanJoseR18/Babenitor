@@ -13,7 +13,7 @@ data class AlertCondition(
     val title: String,
     val detail: String,
     val category: AlertCategory,
-    /** True for alerts that "pause alerts" must never hold back (face down). */
+    /** True for alerts that "pause alerts" must never hold back (face down, devices). */
     val bypassPause: Boolean = false
 )
 
@@ -125,9 +125,5 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
         const val KEY_ZONE_PREFIX = "zona_"
         const val KEY_CRYING = "llanto"
         const val KEY_LOUD = "sonido_fuerte"
-
-        /** Keys this engine owns; everything else (connection events) is managed elsewhere. */
-        fun ownsKey(key: String): Boolean =
-            key == KEY_FACE_DOWN || key == KEY_CRYING || key == KEY_LOUD || key.startsWith(KEY_ZONE_PREFIX)
     }
 }

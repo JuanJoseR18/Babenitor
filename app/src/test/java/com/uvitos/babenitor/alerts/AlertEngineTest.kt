@@ -3,7 +3,6 @@ package com.uvitos.babenitor.alerts
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.model.*
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -89,13 +88,6 @@ class AlertEngineTest {
         )
         val result = AlertEngine().evaluate(snapshot(audio = audio), emptyList(), 0L)
         assertEquals(setOf(AlertEngine.KEY_CRYING), result.keys)
-    }
-
-    @Test
-    fun ownsKeyLeavesConnectionEventsAlone() {
-        assertTrue(AlertEngine.ownsKey("zona_fuera_x"))
-        assertTrue(AlertEngine.ownsKey(AlertEngine.KEY_FACE_DOWN))
-        assertFalse(AlertEngine.ownsKey("desconexion_Camara"))
     }
 
     @Test
