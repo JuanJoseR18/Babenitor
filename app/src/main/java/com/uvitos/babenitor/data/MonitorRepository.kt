@@ -34,8 +34,7 @@ object MonitorRepository {
     private var monitoringStartedAt = 0L
     private var lastSnapshot = Esp32TelemetrySnapshot()
 
-    private val activeEventKeys = mutableSetOf<String>()
-    private val pendingAlerts = linkedMapOf<String, AlertCondition>()
+    private val tracker = AlertTracker()
     private var pauseJob: Job? = null
 
     private val _connection = MutableStateFlow(ConnectionState.Buscando)
@@ -109,16 +108,16 @@ object MonitorRepository {
     private fun onSnapshot(snapshot: Esp32TelemetrySnapshot) {
         if (!_monitoring.value) return
         val now = System.currentTimeMillis()
-        handleDeviceLinks(lastSnapshot, snapshot)
+        handleDeviceLinks(lastSnapshot, snapshot, now)
         lastSnapshot = snapshot
         _connection.value = deriveConnection(snapshot, now, monitoringStartedAt)
 
         val conditions = engine.evaluate(snapshot, _zones.value, now)
-        activeEventKeys.filter { AlertEngine.ownsKey(it) && it !in conditions }.forEach { clearEvent(it) }
-        conditions.forEach { (key, c) -> raiseAlertOnce(key, c) }
+        tracker.activeKeys.filter { AlertEngine.ownsKey(it) && it !in conditions }.forEach { tracker.clear(it) }
+        conditions.forEach { (key, c) -> raiseAlertOnce(key, c, now) }
     }
 
-    private fun handleDeviceLinks(old: Esp32TelemetrySnapshot, new: Esp32TelemetrySnapshot) {
+    private fun handleDeviceLinks(old: Esp32TelemetrySnapshot, new: Esp32TelemetrySnapshot, nowMillis: Long) {
         fun check(device: Esp32Device, was: DeviceLink, now: DeviceLink) {
             val key = "desconexion_${device.name}"
             if (was.connected && !now.connected) {
@@ -126,13 +125,14 @@ object MonitorRepository {
                     Esp32Device.Camara -> "la vigilancia de posición, zonas y boca abajo no está activa."
                     Esp32Device.AudioTemp -> "la vigilancia de sonido y temperatura no está activa."
                 }
+                // A disconnection is never held back by a pause: it is the silent failure that matters most.
                 raiseAlertOnce(
                     key,
-                    AlertCondition("Desconexión", "${device.label} desconectada: $lost", AlertCategory.Conexion)
+                    AlertCondition("Desconexión", "${device.label} desconectada: $lost", AlertCategory.Conexion, bypassPause = true),
+                    nowMillis
                 )
-            } else if (!was.connected && now.connected && key in activeEventKeys) {
-                clearEvent(key)
-                addAlert("Conexión recuperada", "${device.label} conectada de nuevo.", AlertCategory.Conexion)
+            } else if (!was.connected && now.connected && tracker.clear(key)) {
+                addAlert("Conexión recuperada", "${device.label} conectada de nuevo.", AlertCategory.Conexion, nowMillis)
             }
         }
         check(Esp32Device.Camara, old.camera.link, new.camera.link)
@@ -141,31 +141,21 @@ object MonitorRepository {
 
     // ------------------------------------------------------------ alerts
 
-    private fun isPaused(): Boolean = _pausedUntil.value?.let { it > System.currentTimeMillis() } == true
-
-    private fun raiseAlertOnce(key: String, condition: AlertCondition) {
-        if (key in activeEventKeys) return
-        activeEventKeys += key
-        if (!condition.bypassPause && isPaused()) {
-            pendingAlerts[key] = condition
-            return
-        }
-        addAlert(condition.title, condition.detail, condition.category)
+    private fun raiseAlertOnce(key: String, condition: AlertCondition, nowMillis: Long) {
+        tracker.raise(key, condition, nowMillis)?.let(::addAlert)
     }
 
-    private fun clearEvent(key: String) {
-        activeEventKeys -= key
-    }
+    private fun addAlert(fired: FiredAlert) =
+        addAlert(fired.condition.title, fired.condition.detail, fired.condition.category, fired.occurredAtMillis)
 
-    private fun addAlert(title: String, detail: String, category: AlertCategory) {
-        val now = System.currentTimeMillis()
+    private fun addAlert(title: String, detail: String, category: AlertCategory, occurredAtMillis: Long) {
         val id = (_alerts.value.maxOfOrNull { it.id } ?: 0) + 1
         val alert = AlertItem(
             id = id,
             title = title,
             detail = detail,
-            time = formatClockTime(now),
-            occurredAtMillis = now,
+            time = formatClockTime(occurredAtMillis),
+            occurredAtMillis = occurredAtMillis,
             category = category,
             unread = true,
             isToday = true
@@ -176,19 +166,20 @@ object MonitorRepository {
         if (_notificationsEnabled.value || category == AlertCategory.BocaAbajo) notifier.postAlert(alert)
     }
 
-    private fun flushPendingAlerts() {
-        pendingAlerts.values.forEach { addAlert(it.title, it.detail, it.category) }
-        pendingAlerts.clear()
+    /** Ends the pause and notifies only the held events that are still active. */
+    private fun endPause() {
+        _pausedUntil.value = null
+        tracker.resume().forEach(::addAlert)
     }
 
     fun pauseAlerts(minutes: Int) {
         val until = timeAfterMinutes(minutes)
+        tracker.pause(until)
         _pausedUntil.value = until
         pauseJob?.cancel()
         pauseJob = scope.launch {
             delay(until - System.currentTimeMillis())
-            _pausedUntil.value = null
-            flushPendingAlerts()
+            endPause()
             _messages.tryEmit("Las alertas se reanudaron.")
         }
         _messages.tryEmit("Alertas en pausa hasta ${formatClockTime(until)}. La alerta de boca abajo sigue activa.")
@@ -196,8 +187,7 @@ object MonitorRepository {
 
     fun resumeAlerts() {
         pauseJob?.cancel()
-        _pausedUntil.value = null
-        flushPendingAlerts()
+        endPause()
         _messages.tryEmit("Las alertas se reanudaron.")
     }
 
