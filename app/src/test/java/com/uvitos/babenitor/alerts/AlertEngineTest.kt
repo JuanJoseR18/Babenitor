@@ -30,6 +30,8 @@ class AlertEngineTest {
 
     private val crib = Zone(id = "cuna", name = "Cuna", type = ZoneType.Segura, rule = "",
         area = ZoneRect(0.2f, 0.2f, 0.4f, 0.4f))
+    private val playpen = Zone(id = "corral", name = "Corral", type = ZoneType.Segura, rule = "",
+        area = ZoneRect(0.65f, 0.6f, 0.3f, 0.35f))
     private val window = Zone(id = "ventana", name = "Ventana", type = ZoneType.Riesgo, rule = "",
         area = ZoneRect(0.7f, 0.0f, 0.3f, 0.3f))
 
@@ -55,7 +57,9 @@ class AlertEngineTest {
         assertTrue(engine.evaluate(outside, listOf(crib), 0L).isEmpty())
         assertTrue(engine.evaluate(outside, listOf(crib), 2_000L).isEmpty())
         val fired = engine.evaluate(outside, listOf(crib), 3_000L)
-        assertEquals(setOf("zona_fuera_cuna"), fired.keys)
+        assertEquals(setOf(AlertEngine.KEY_OUTSIDE_SAFE), fired.keys)
+        assertEquals("El bebé salió de la zona segura", fired.getValue(AlertEngine.KEY_OUTSIDE_SAFE).title)
+        assertEquals(AlertCategory.Zona, fired.getValue(AlertEngine.KEY_OUTSIDE_SAFE).category)
     }
 
     @Test
@@ -67,17 +71,70 @@ class AlertEngineTest {
     }
 
     @Test
-    fun enteringRiskZoneFires() {
+    fun babyInOneOfTwoSafeZonesGivesNoAlert() {
+        val engine = AlertEngine(zoneDwellMillis = 0)
+        assertTrue(engine.evaluate(snapshot(camera(x = 0.4f, y = 0.4f)), listOf(crib, playpen), 0L).isEmpty())
+        assertTrue(engine.evaluate(snapshot(camera(x = 0.8f, y = 0.8f)), listOf(crib, playpen), 0L).isEmpty())
+    }
+
+    @Test
+    fun movingBetweenSafeZonesIsNotLeaving() {
+        val engine = AlertEngine(zoneDwellMillis = 3_000)
+        val zones = listOf(crib, playpen)
+        var t = 0L
+        listOf(0.4f to 0.4f, 0.8f to 0.8f, 0.4f to 0.4f, 0.8f to 0.8f).forEach { (x, y) ->
+            repeat(3) {
+                assertTrue(engine.evaluate(snapshot(camera(x = x, y = y)), zones, t).isEmpty())
+                t += 2_500L
+            }
+        }
+    }
+
+    @Test
+    fun leavingEverySafeZoneGivesOneAlert() {
+        val engine = AlertEngine(zoneDwellMillis = 0)
+        val result = engine.evaluate(snapshot(camera(x = 0.1f, y = 0.9f)), listOf(crib, playpen), 0L)
+        assertEquals(setOf(AlertEngine.KEY_OUTSIDE_SAFE), result.keys)
+    }
+
+    @Test
+    fun outsideSafeZonesAlertsEvenIfNeverInside() {
+        val engine = AlertEngine(zoneDwellMillis = 3_000)
+        val outside = snapshot(camera(x = 0.1f, y = 0.9f))
+        assertTrue(engine.evaluate(outside, listOf(crib, playpen), 0L).isEmpty())
+        assertEquals(setOf(AlertEngine.KEY_OUTSIDE_SAFE), engine.evaluate(outside, listOf(crib, playpen), 3_000L).keys)
+    }
+
+    @Test
+    fun goingBackInEndsTheEventAndLeavingAgainStartsANewOne() {
+        val engine = AlertEngine(zoneDwellMillis = 3_000)
+        val outside = snapshot(camera(x = 0.9f, y = 0.9f))
+        engine.evaluate(outside, listOf(crib), 0L)
+        assertTrue(AlertEngine.KEY_OUTSIDE_SAFE in engine.evaluate(outside, listOf(crib), 3_000L))
+        assertTrue(engine.evaluate(snapshot(camera(x = 0.4f, y = 0.4f)), listOf(crib), 5_000L).isEmpty())
+        assertTrue(engine.evaluate(outside, listOf(crib), 7_000L).isEmpty())
+        assertTrue(AlertEngine.KEY_OUTSIDE_SAFE in engine.evaluate(outside, listOf(crib), 10_000L))
+    }
+
+    @Test
+    fun enteringRiskZoneFiresWithItsName() {
         val engine = AlertEngine(zoneDwellMillis = 0)
         val result = engine.evaluate(snapshot(camera(x = 0.8f, y = 0.1f)), listOf(crib, window), 0L)
-        assertTrue("zona_dentro_ventana" in result)
-        assertTrue("zona_fuera_cuna" in result)
+        assertEquals("Zona de riesgo: Ventana", result.getValue("zona_riesgo_ventana").title)
+        assertTrue(AlertEngine.KEY_OUTSIDE_SAFE in result)
+        assertEquals(2, result.size)
     }
 
     @Test
     fun noZoneAlertsWhenBabyNotDetected() {
         val engine = AlertEngine(zoneDwellMillis = 0)
         assertTrue(engine.evaluate(snapshot(camera(present = false, x = 0.9f, y = 0.9f)), listOf(crib), 0L).isEmpty())
+    }
+
+    @Test
+    fun noZoneAlertsWithoutZones() {
+        val engine = AlertEngine(zoneDwellMillis = 0)
+        assertTrue(engine.evaluate(snapshot(camera(x = 0.9f, y = 0.9f)), emptyList(), 0L).isEmpty())
     }
 
     @Test

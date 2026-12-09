@@ -73,12 +73,8 @@ fun HomeScreen(
     val soundState = audioTemp?.soundState ?: SoundState.NoDisponible
     val soundAvailable = audioTemp != null && soundState != SoundState.NoDisponible
     val zoneHere = camera?.takeIf { it.present }?.let { c -> zones.firstOrNull { it.area.contains(c.x, c.y) } }
-    val zoneProblem = camera?.takeIf { it.present }?.let { c ->
-        zones.any { z ->
-            val inside = z.area.contains(c.x, c.y)
-            (z.type == ZoneType.Segura && !inside) || (z.type == ZoneType.Riesgo && inside)
-        }
-    } == true
+    val zoneProblem = camera?.takeIf { it.present }
+        ?.let { zoneConditions(it.x, it.y, zones).isNotEmpty() } == true
 
     val locationValue = when {
         camera == null -> "Sin datos recientes"

@@ -15,28 +15,28 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 50 |
+| Cumple | 52 |
 | Parcial | 12 |
 | Falta | 9 |
-| Incorrecto | 8 |
+| Incorrecto | 6 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 9 |
-| Media | 7 |
+| Alta | 8 |
+| Media | 6 |
 | Baja | 16 |
 
 **Las 3 cosas más graves:**
 
 1. *(Corregido en el paso 2.)* **La pausa silencia la desconexión y notifica eventos viejos** (A-85, A-105): si un dispositivo se cae durante la pausa, el aviso se retiene hasta reanudar, y al reanudar llegan alertas de eventos que ya terminaron, con la hora de la reanudación.
 2. **Faltan 3 alertas Must y una cuarta está a medias** (A-61, A-70, A-71, A-72): no hay alerta de temperatura, caída ni movimiento anormal. "Posición anormal" solo existe como "Bebé boca abajo".
-3. **Con dos o más zonas seguras la alarma de zona es falsa todo el tiempo** (A-41): el motor alerta "salió" por cada zona segura en la que el bebé no está, aunque esté dentro de otra. Además, los textos de zona no son los obligatorios.
+3. *(Corregido en el paso 10.)* **Con dos o más zonas seguras la alarma de zona es falsa todo el tiempo** (A-41): el motor alerta "salió" por cada zona segura en la que el bebé no está, aunque esté dentro de otra. Además, los textos de zona no son los obligatorios.
 
 **Pistas iniciales:**
 
@@ -112,12 +112,12 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
-| A-40 | HU-02 CA-1 texto | Incorrecto | Media | `alerts/AlertEngine.kt:92-96`: título "Zona de riesgo" + "El bebé entró en «X»" | Título literal "Zona de riesgo: [nombre]" |
-| A-41 | HU-02 CA-2, Spec §5 | Incorrecto | Alta | `AlertEngine.kt:87-91` crea una alerta por **cada** zona segura en la que el bebé no está: con dos zonas seguras, estar en una dispara "salió" de la otra. No revisa que "estaba dentro". Texto "Fuera de zona segura" / "El bebé salió de «X»" | Regla: el bebé estaba en alguna zona segura y ya no está en ninguna → una sola alerta "El bebé salió de la zona segura". Pruebas con 2 zonas seguras |
-| A-42 | HU-02 CA-3 sin falsa alarma dentro de la segura | Cumple | — | Con una zona segura: `AlertEngineTest.kt:62-68`. Con varias, ver A-41 | — |
+| A-40 | HU-02 CA-1 texto | Cumple (paso 10) | Media | `alerts/AlertEngine.kt:92-96`: título "Zona de riesgo" + "El bebé entró en «X»" | Título literal "Zona de riesgo: [nombre]" |
+| A-41 | HU-02 CA-2, Spec §5 | Cumple (paso 10) | Alta | `AlertEngine.kt:87-91` crea una alerta por **cada** zona segura en la que el bebé no está: con dos zonas seguras, estar en una dispara "salió" de la otra. No revisa que "estaba dentro". Texto "Fuera de zona segura" / "El bebé salió de «X»" | Regla: el bebé estaba en alguna zona segura y ya no está en ninguna → una sola alerta "El bebé salió de la zona segura". Pruebas con 2 zonas seguras |
+| A-42 | HU-02 CA-3 sin falsa alarma dentro de la segura | Cumple | — | Con una zona segura: `AlertEngineTest` `briefExitResetsDwellTimer`. Con varias (paso 10): `babyInOneOfTwoSafeZonesGivesNoAlert`, `movingBetweenSafeZonesIsNotLeaving` | — |
 | A-43 | HU-02 CA-4 sin zonas | Cumple | — | `HomeScreen.kt:180-189`, `ZonesScreen.kt:148-155`, texto exacto | — |
 | A-44 | Spec §5 "No detectado" no es salida | Cumple | — | `AlertEngine.kt:83`; prueba `AlertEngineTest.kt:78-82` | — |
-| A-45 | Spec §5 permanencia mínima, una alerta por zona | Cumple | — | `AlertEngine.kt:62` (3 s, dentro de los 10 s); claves por zona `:87,92`; pruebas `:52-68` | — |
+| A-45 | Spec §5 permanencia mínima, una alerta por zona | Cumple | — | `AlertEngine.kt:62` (3 s, dentro de los 10 s); desde el paso 10, una clave para "fuera de las zonas seguras" y una por zona de riesgo (`zoneConditions` en `AlertEngine.kt`); pruebas `leavingSafeZoneNeedsDwellTime`, `briefExitResetsDwellTimer` | — |
 
 ### 2.6 HU-03 Llanto y HU-04 Sonido fuerte (Must)
 
@@ -284,6 +284,7 @@ Hoy salen dos alertas de "desconexión" que culpan a las placas.
 | P7 | Se conserva el historial y se borran las alertas de más de 24 h | Paso 25 |
 | P8 | 15 s para desconexión, 60 s para volver a alertar, pausas de 15/30/60 min | Pasos 17, 20, 21 |
 | P9 | Una sola alerta "Sin conexión con Babenitor" cuando el celular sale de la red | Paso 18 |
+| Paso 10 (09/12/2026) | Si hay zonas seguras y el bebé no está en ninguna, se alerta aunque nunca haya estado dentro (opción B) | Más conservadora que la spec §5, que dice "estaba en una zona segura". Puede alertar al crear la primera zona o si la zona quedó mal dibujada. Pendiente en `Babenitor-Doc`: ajustar la spec §5 (fuera de este repo) |
 | Forma de trabajo | Pasos pequeños; el usuario hace los commits y el push | Cada paso de la hoja de ruta es un commit |
 
 ---
@@ -388,12 +389,12 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: crear, editar y borrar zonas; cerrar y abrir la app.
   - Depende: nada.
 
-- [ ] **Paso 10. HU-02: regla de zona segura y textos**
+- [x] **Paso 10. HU-02: regla de zona segura y textos** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 48 pruebas, 0 fallos (`AlertEngineTest` 15: 6 nuevas, 3 ajustadas). Cambio respecto al plan, por decisión del usuario (opción B): la alerta no exige que el bebé haya estado dentro; basta con que haya zonas seguras y el bebé, detectado, no esté en ninguna durante 3 s. Las zonas seguras cuentan como una sola: pasar de una a otra no es salir, y sale una sola alerta "El bebé salió de la zona segura" (detalle: "La cámara ve al bebé fuera de todas las zonas seguras."). Cada zona de riesgo da "Zona de riesgo: [nombre]" (detalle: "La cámara ve al bebé dentro de «[nombre]»."). La regla vive en `zoneConditions` (`alerts/AlertEngine.kt`) y la usa también la etiqueta "Revisar zona" de Inicio (`ui/screens/HomeScreen.kt`), que con dos zonas seguras salía siempre. Las claves cambian (`zona_fuera_segura`, `zona_riesgo_<id>`); el historial guardado no usa claves, así que no se pierde nada. Pendiente la prueba manual.
   - Objetivo: "salió de la zona segura" solo cuando el bebé estaba en una zona segura y ya no está en ninguna; textos literales.
   - Cierra: A-40, A-41.
   - Archivos: `alerts/AlertEngine.kt`, `app/src/test/.../alerts/AlertEngineTest.kt`.
   - Criterio: HU-02 CA-1 ("Zona de riesgo: [nombre]"), CA-2 ("El bebé salió de la zona segura"), CA-3 (sin falsa alarma dentro de la segura); spec §5.
-  - Prueba unitaria: con dos zonas seguras y el bebé en una → sin alerta; pasa de segura a ninguna → una alerta; nunca estuvo en una segura → sin alerta; entra en riesgo → "Zona de riesgo: Ventana".
+  - Prueba unitaria: con dos zonas seguras y el bebé en una → sin alerta; pasa de segura a ninguna → una alerta; nunca estuvo en una segura → alerta igual (opción B); entra en riesgo → "Zona de riesgo: Ventana".
   - Prueba manual: 10 pruebas con el muñeco (≥ 8).
   - Depende: nada.
 
@@ -542,4 +543,4 @@ Se hacen en el teléfono de pruebas cuando estén los pasos del bloque C:
 
 ### Pendiente fuera de este repo
 
-- `Babenitor-Doc`: spec §2, columna "Dispositivo": el micrófono está en el ESP32 #2 (P1). Spec §5 y HU-10: textos de desconexión adaptados (paso 17). Acta RNF-07: quitar el servidor en la nube. Acta RF-12: el historial vuelve como opcional (P7). Spec §8 y acta RNF-07: quitar "zonas e historial no viajan en copias de seguridad en la nube", o decir que sí viajan, porque el usuario decidió mantener la copia (paso 3 descartado).
+- `Babenitor-Doc`: spec §2, columna "Dispositivo": el micrófono está en el ESP32 #2 (P1). Spec §5 y HU-10: textos de desconexión adaptados (paso 17). Acta RNF-07: quitar el servidor en la nube. Acta RF-12: el historial vuelve como opcional (P7). Spec §8 y acta RNF-07: quitar "zonas e historial no viajan en copias de seguridad en la nube", o decir que sí viajan, porque el usuario decidió mantener la copia (paso 3 descartado). Spec §5 y HU-02 CA-2: la alerta "El bebé salió de la zona segura" sale aunque el bebé nunca haya estado dentro (decisión del paso 10, opción B).

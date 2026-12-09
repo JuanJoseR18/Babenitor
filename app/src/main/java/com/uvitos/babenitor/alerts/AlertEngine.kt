@@ -51,6 +51,34 @@ fun freshAudioTempStatus(snapshot: Esp32TelemetrySnapshot): AudioTempStatus? =
     }
 
 /**
+ * Zone alerts for a detected baby at ([x], [y]), before the dwell time (HU-02).
+ *
+ * Safe zones count as one area: the alert fires when safe zones exist and the
+ * baby is in none of them, even if it was never inside one (user decision for
+ * step 10), and moving from one safe zone to another is not leaving. Each risk
+ * zone the baby is in is its own event.
+ */
+fun zoneConditions(x: Float, y: Float, zones: List<Zone>): Map<String, AlertCondition> {
+    val result = linkedMapOf<String, AlertCondition>()
+    val safeZones = zones.filter { it.type == ZoneType.Segura }
+    if (safeZones.isNotEmpty() && safeZones.none { it.area.contains(x, y) }) {
+        result[AlertEngine.KEY_OUTSIDE_SAFE] = AlertCondition(
+            title = "El bebé salió de la zona segura",
+            detail = "La cámara ve al bebé fuera de todas las zonas seguras.",
+            category = AlertCategory.Zona
+        )
+    }
+    zones.filter { it.type == ZoneType.Riesgo && it.area.contains(x, y) }.forEach { zone ->
+        result[AlertEngine.KEY_RISK_PREFIX + zone.id] = AlertCondition(
+            title = "Zona de riesgo: ${zone.name}",
+            detail = "La cámara ve al bebé dentro de «${zone.name}».",
+            category = AlertCategory.Zona
+        )
+    }
+    return result
+}
+
+/**
  * Turns telemetry into the set of alert conditions that are true right now,
  * keyed by a stable event key. The caller raises a key once when it appears and
  * clears it when it disappears.
@@ -81,25 +109,10 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
         }
 
         if (camera != null && camera.present) {
-            zones.forEach { zone ->
-                val inside = zone.area.contains(camera.x, camera.y)
-                val (key, condition) = when (zone.type) {
-                    ZoneType.Segura -> if (inside) null to null else "${KEY_ZONE_PREFIX}fuera_${zone.id}" to AlertCondition(
-                        title = "Fuera de zona segura",
-                        detail = "El bebé salió de «${zone.name}».",
-                        category = AlertCategory.Zona
-                    )
-                    ZoneType.Riesgo -> if (!inside) null to null else "${KEY_ZONE_PREFIX}dentro_${zone.id}" to AlertCondition(
-                        title = "Zona de riesgo",
-                        detail = "El bebé entró en «${zone.name}».",
-                        category = AlertCategory.Zona
-                    )
-                }
-                if (key != null && condition != null) {
-                    seenKeys += key
-                    val since = trueSince.getOrPut(key) { nowMillis }
-                    if (nowMillis - since >= zoneDwellMillis) active[key] = condition
-                }
+            zoneConditions(camera.x, camera.y, zones).forEach { (key, condition) ->
+                seenKeys += key
+                val since = trueSince.getOrPut(key) { nowMillis }
+                if (nowMillis - since >= zoneDwellMillis) active[key] = condition
             }
         }
         trueSince.keys.retainAll(seenKeys)
@@ -122,7 +135,8 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
 
     companion object {
         const val KEY_FACE_DOWN = "boca_abajo"
-        const val KEY_ZONE_PREFIX = "zona_"
+        const val KEY_OUTSIDE_SAFE = "zona_fuera_segura"
+        const val KEY_RISK_PREFIX = "zona_riesgo_"
         const val KEY_CRYING = "llanto"
         const val KEY_LOUD = "sonido_fuerte"
     }
