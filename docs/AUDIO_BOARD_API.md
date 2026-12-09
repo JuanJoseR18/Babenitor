@@ -126,6 +126,7 @@ connects. Otherwise reopen the access point.
 | Connect timeout | 2 s |
 | Read timeout | 3 s |
 | Offline after | 3 failed polls in a row (non-200, timeout or invalid JSON) |
+| Max response size | 16 KiB for `/status` and `/info` (larger replies count as a failed poll) |
 
 When the board goes from connected to offline, the app raises a "Desconexión"
 alert. When it answers again, the app raises "Conexión recuperada". Keep

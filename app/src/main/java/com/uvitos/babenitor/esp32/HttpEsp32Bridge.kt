@@ -70,13 +70,15 @@ class HttpEsp32Bridge(
         if (clean == null) manual.remove(device) else manual[device] = clean
     }
 
-    override suspend fun probe(host: String): Result<DeviceInfo> = runCatching {
+    override suspend fun probe(host: String): Result<DeviceInfo> = catchingFailures {
         Esp32Json.parseInfo(String(httpGet(host, "/info"), Charsets.UTF_8))
     }
 
     override suspend fun fetchCameraImage(path: String): ByteArray? {
         val host = hostFor(Esp32Device.Camara) ?: return null
-        return runCatching { httpGet(host, path, readTimeoutMs = 4_000) }.getOrNull()
+        return catchingFailures {
+            httpGet(host, path, readTimeoutMs = 4_000, maxBytes = HttpLimits.MAX_IMAGE_BYTES)
+        }.onFailure { Log.d(TAG, "Camera image $host$path: ${it.message}") }.getOrNull()
     }
 
     // ------------------------------------------------------------------ polling
@@ -97,7 +99,7 @@ class HttpEsp32Bridge(
                 delay(POLL_INTERVAL_MS)
                 continue
             }
-            val result = runCatching {
+            val result = catchingFailures {
                 val body = String(httpGet(host, "/status"), Charsets.UTF_8)
                 when (device) {
                     Esp32Device.Camara -> Esp32Json.parseCameraStatus(body)
@@ -150,11 +152,15 @@ class HttpEsp32Bridge(
         }
     }
 
-    /** Every request goes through here, so this is where traffic is kept on the home network. */
+    /**
+     * Every request goes through here, so this is where traffic is kept on the home
+     * network and replies are capped at [maxBytes].
+     */
     private suspend fun httpGet(
         host: String,
         path: String,
-        readTimeoutMs: Int = 3_000
+        readTimeoutMs: Int = 3_000,
+        maxBytes: Int = HttpLimits.MAX_JSON_BYTES
     ): ByteArray = withContext(Dispatchers.IO) {
         val localHost = requireNotNull(LocalHost.normalize(host)) { "$host is not on the home network" }
         val conn = URL("http://$localHost$path").openConnection() as HttpURLConnection
@@ -165,7 +171,7 @@ class HttpEsp32Bridge(
             conn.setRequestProperty("Connection", "close")
             val code = conn.responseCode
             if (code != HttpURLConnection.HTTP_OK) error("HTTP $code")
-            conn.inputStream.use { it.readBytes() }
+            conn.inputStream.use { HttpLimits.readAtMost(it, maxBytes) }
         } finally {
             conn.disconnect()
         }
