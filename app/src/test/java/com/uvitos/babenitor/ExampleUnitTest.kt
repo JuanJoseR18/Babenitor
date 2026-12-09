@@ -1,4 +1,4 @@
-package com.example.babenitor
+package com.uvitos.babenitor
 
 import org.junit.Test
 

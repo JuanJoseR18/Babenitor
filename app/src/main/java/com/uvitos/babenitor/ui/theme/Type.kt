@@ -1,4 +1,4 @@
-package com.example.babenitor.ui.theme
+package com.uvitos.babenitor.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

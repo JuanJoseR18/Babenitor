@@ -1,4 +1,4 @@
-package com.example.babenitor.ui.theme
+package com.uvitos.babenitor.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

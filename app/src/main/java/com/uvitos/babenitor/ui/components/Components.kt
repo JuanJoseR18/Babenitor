@@ -1,5 +1,6 @@
-package com.example.babenitor
+package com.uvitos.babenitor.ui.components
 
+import com.uvitos.babenitor.model.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,10 +36,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.babenitor.ui.theme.AccentBlue
-import com.example.babenitor.ui.theme.AccentIndigo
-import com.example.babenitor.ui.theme.RiskRed
-import com.example.babenitor.ui.theme.WarningAmber
+import com.uvitos.babenitor.ui.theme.AccentBlue
+import com.uvitos.babenitor.ui.theme.AccentIndigo
+import com.uvitos.babenitor.ui.theme.RiskRed
+import com.uvitos.babenitor.ui.theme.WarningAmber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,6 +169,7 @@ fun DemoBanner(
 }
 
 fun alertIcon(category: AlertCategory): ImageVector = when (category) {
+    AlertCategory.BocaAbajo -> Icons.Default.Warning
     AlertCategory.Llanto -> Icons.Default.Notifications
     AlertCategory.Sonido -> Icons.Default.VolumeUp
     AlertCategory.Zona -> Icons.Default.Place
@@ -175,19 +178,20 @@ fun alertIcon(category: AlertCategory): ImageVector = when (category) {
 }
 
 fun alertColor(category: AlertCategory): Color = when (category) {
+    AlertCategory.BocaAbajo -> RiskRed
     AlertCategory.Llanto -> AccentBlue
     AlertCategory.Sonido -> WarningAmber
     AlertCategory.Zona -> AccentIndigo
     AlertCategory.Temperatura -> RiskRed
-    AlertCategory.Conexion -> com.example.babenitor.ui.theme.SafeGreen
+    AlertCategory.Conexion -> com.uvitos.babenitor.ui.theme.SafeGreen
 }
 
 fun connectionBanner(connection: ConnectionState): Pair<String, ImageVector>? = when (connection) {
     ConnectionState.Offline -> "Sin conexión con Babenitor" to Icons.Default.WifiOff
     ConnectionState.CameraOffline -> "No se puede mostrar la habitación: la cámara está desconectada." to Icons.Default.WifiOff
-    ConnectionState.TemperatureOffline -> "No se puede mostrar la temperatura: el sensor está desconectado." to Icons.Default.WifiOff
+    ConnectionState.AudioTempOffline -> "Sin sonido ni temperatura: el sensor está desconectado." to Icons.Default.WifiOff
     ConnectionState.Stale -> "Sin datos recientes. Revisa la conexión de los dispositivos." to Icons.Default.Info
-    ConnectionState.Connected -> null
+    ConnectionState.Connected, ConnectionState.Buscando -> null
 }
 
 fun pausedBanner(pausedUntil: String?): String? =

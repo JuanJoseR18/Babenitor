@@ -1,4 +1,4 @@
-package com.example.babenitor
+package com.uvitos.babenitor
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.example.babenitor", appContext.packageName)
+        assertEquals("com.uvitos.babenitor", appContext.packageName)
     }
 }

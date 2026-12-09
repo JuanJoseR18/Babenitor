@@ -1,5 +1,7 @@
-package com.example.babenitor
+package com.uvitos.babenitor.ui.screens
 
+import com.uvitos.babenitor.model.*
+import com.uvitos.babenitor.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,9 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.babenitor.ui.theme.AccentBlue
-import com.example.babenitor.ui.theme.AccentIndigo
-import com.example.babenitor.ui.theme.RiskRed
+import com.uvitos.babenitor.ui.theme.AccentBlue
+import com.uvitos.babenitor.ui.theme.AccentIndigo
+import com.uvitos.babenitor.ui.theme.RiskRed
 
 private enum class AlertFilter { Todas, Hoy, Ayer }
 
@@ -46,6 +48,8 @@ fun AlertsScreen(
     alerts: List<AlertItem>,
     pausedUntil: String?,
     onBack: () -> Unit,
+    onPause: (Int) -> Unit,
+    onResume: () -> Unit,
     onMarkAllRead: () -> Unit,
     onAlertClick: (Int) -> Unit
 ) {
@@ -79,10 +83,28 @@ fun AlertsScreen(
         )
 
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            pausedBanner(pausedUntil)?.let {
-                DemoBanner(text = it, icon = pausedIcon())
-                Spacer(Modifier.height(12.dp))
+            val pausedText = pausedBanner(pausedUntil)
+            if (pausedText != null) {
+                DemoBanner(
+                    text = "$pausedText. La alerta de boca abajo sigue activa.",
+                    icon = pausedIcon(),
+                    actionLabel = "Reanudar",
+                    onAction = onResume
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Pausar alertas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { onPause(15) }) { Text("15 min") }
+                    TextButton(onClick = { onPause(30) }) { Text("30 min") }
+                    TextButton(onClick = { onPause(60) }) { Text("1 h") }
+                }
             }
+            Spacer(Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatCard("Hoy", todayCount.toString(), AccentIndigo, Modifier.weight(1f))
@@ -94,9 +116,9 @@ fun AlertsScreen(
                     Modifier.weight(1f)
                 )
                 StatCard(
-                    "Llanto",
-                    alerts.count { it.category == AlertCategory.Llanto }.toString(),
-                    AccentIndigo,
+                    "Boca abajo",
+                    alerts.count { it.category == AlertCategory.BocaAbajo }.toString(),
+                    RiskRed,
                     Modifier.weight(1f)
                 )
             }
@@ -104,7 +126,7 @@ fun AlertsScreen(
             Spacer(Modifier.height(10.dp))
             if (alerts.isNotEmpty()) {
                 Text(
-                    text = "$todayCount alertas hoy · $unreadCount sin revisar · tiempo promedio 3 s",
+                    text = "$todayCount alertas hoy · $unreadCount sin revisar",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
