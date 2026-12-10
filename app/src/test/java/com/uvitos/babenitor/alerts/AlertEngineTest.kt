@@ -158,11 +158,7 @@ class AlertEngineTest {
 
     @Test
     fun cryingComesFromAudioBoard() {
-        val audio = AudioTempTelemetry(
-            link = DeviceLink(host = "10.0.0.3", everSeen = true, connected = true),
-            status = AudioTempStatus(24f, 50f, 70f, SoundState.Llanto, 100L)
-        )
-        val result = AlertEngine().evaluate(snapshot(audio = audio), emptyList(), 0L)
+        val result = AlertEngine().evaluate(snapshot(audio = audio(SoundState.Llanto)), emptyList(), 0L)
         assertEquals(setOf(AlertEngine.KEY_CRYING), result.keys)
     }
 
@@ -202,6 +198,42 @@ class AlertEngineTest {
         val crying = engine.evaluate(snapshot(noBaby, audio(SoundState.Llanto)), emptyList(), 0L)
         val loud = engine.evaluate(snapshot(noBaby, audio(SoundState.SonidoFuerte)), emptyList(), 1_000L)
         assertTrue(crying.keys.intersect(loud.keys).isEmpty())
+    }
+
+    private fun temperatureAlert(celsius: Float?, ageMillis: Long = 100L, connected: Boolean = true) =
+        AlertEngine().evaluate(
+            snapshot(camera(present = false), audio(temperature = celsius, ageMillis = ageMillis, connected = connected)),
+            emptyList(), 0L
+        )[AlertEngine.KEY_TEMPERATURE]
+
+    @Test
+    fun temperatureAboveRangeAlertsWithItsValue() {
+        val condition = temperatureAlert(38.1f)!!
+        assertEquals("Temperatura fuera de rango: 38,1 °C", condition.title)
+        assertEquals(AlertCategory.Temperatura, condition.category)
+        assertTrue(condition.detail.contains("por encima"))
+    }
+
+    @Test
+    fun temperatureBelowRangeAlerts() {
+        val condition = temperatureAlert(35.9f)!!
+        assertEquals("Temperatura fuera de rango: 35,9 °C", condition.title)
+        assertTrue(condition.detail.contains("por debajo"))
+    }
+
+    @Test
+    fun temperatureInsideRangeAndOnItsEndsGivesNoAlert() {
+        assertNull(temperatureAlert(TEMP_NORMAL_MIN_C))
+        assertNull(temperatureAlert(37.0f))
+        assertNull(temperatureAlert(TEMP_NORMAL_MAX_C))
+        assertNull(temperatureAlert(37.54f))   // shown as "37,5 °C"
+    }
+
+    @Test
+    fun invalidOrOldTemperatureGivesNoAlert() {
+        assertNull(temperatureAlert(null))
+        assertNull(temperatureAlert(39f, ageMillis = 31_000L))
+        assertNull(temperatureAlert(39f, connected = false))
     }
 
     @Test

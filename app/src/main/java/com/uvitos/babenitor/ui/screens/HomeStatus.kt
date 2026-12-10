@@ -3,7 +3,6 @@ package com.uvitos.babenitor.ui.screens
 import com.uvitos.babenitor.alerts.*
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.model.*
-import java.util.Locale
 
 /** Texts of the "Estado actual" card in Inicio (HU-08). */
 data class HomeStatus(
@@ -44,7 +43,7 @@ fun homeStatus(snapshot: Esp32TelemetrySnapshot, zones: List<Zone>): HomeStatus 
     val temperature = when {
         audioTemp == null -> audioStale
         audioTemp.temperatureCelsius == null -> "Temperatura no disponible"
-        else -> String.format(Locale.forLanguageTag("es-CO"), "%.1f °C", audioTemp.temperatureCelsius)
+        else -> formatCelsius(audioTemp.temperatureCelsius)
     }
     val sound = when {
         audioTemp == null -> audioStale

@@ -15,20 +15,20 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 62 |
+| Cumple | 63 |
 | Parcial | 7 |
-| Falta | 7 |
+| Falta | 6 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 6 |
+| Alta | 5 |
 | Media | 2 |
 | Baja | 12 |
 
@@ -134,7 +134,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
 | A-60 | HU-06 mostrar el valor | Cumple | — | `HomeScreen.kt:109-111` | — |
-| A-61 | HU-06 CA-1, CA-2, Spec §5, §7 | Falta | Alta | `model/Models.kt:65` `AlertCategory.Temperatura` solo se usa para un ícono (`ui/components/Components.kt:176`); el motor no tiene regla ni rango | Constante de rango con valor provisional (P5), regla del motor, texto "Temperatura fuera de rango: [valor] °C" y pruebas (fuera, dentro, `null`) |
+| A-61 | HU-06 CA-1, CA-2, Spec §5, §7 | Cumple (paso 12) | Alta | `model/Models.kt:65` `AlertCategory.Temperatura` solo se usa para un ícono (`ui/components/Components.kt:176`); el motor no tiene regla ni rango | Constante de rango con valor provisional (P5), regla del motor, texto "Temperatura fuera de rango: [valor] °C" y pruebas (fuera, dentro, `null`) |
 | A-62 | HU-06 CA-4 lectura no válida | Cumple | — | `HomeScreen.kt:111`; `null` y NaN → `null` (`Esp32Json.kt:26-27`); prueba `Esp32JsonTest.kt:163-168` | — |
 
 ### 2.8 HU-13, HU-14, HU-15 Movimiento (Must)
@@ -407,7 +407,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: 10 grabaciones y 10 golpes (≥ 8).
   - Depende: nada.
 
-- [ ] **Paso 12. HU-06: alerta de temperatura fuera de rango**
+- [x] **Paso 12. HU-06: alerta de temperatura fuera de rango** — hecho: `./gradlew testDebugUnitTest assembleDebug lint` → BUILD SUCCESSFUL, 67 pruebas, 0 fallos (`AlertEngineTest` 4 nuevas; una prueba vieja usaba 24 °C, temperatura de habitación, y ahora usa una corporal), lint sin errores. Rango en `TEMP_NORMAL_MIN_C` y `TEMP_NORMAL_MAX_C` (`alerts/AlertEngine.kt`), con los dos extremos dentro. La comparación usa el valor redondeado a un decimal, el que ve el cuidador, para que "37,5 °C" nunca alerte. Título "Temperatura fuera de rango: [valor] °C"; el detalle dice si está por encima o por debajo. Inicio pinta la temperatura en rojo si está fuera de rango; Ajustes muestra el rango en modo lectura. `docs/AUDIO_BOARD_API.md` ya habla de temperatura corporal y advierte que el firmware debe corregir la lectura de piel. Pendiente la prueba con el termómetro.
   - Objetivo: alertar cuando la temperatura corporal sale del rango fijo provisional de 36,5 a 37,5 °C.
   - Cierra: A-61. Actualiza la descripción de `temperature_c` en `docs/AUDIO_BOARD_API.md` (temperatura corporal, la app ya alerta): el nombre del campo no cambia.
   - Archivos: `alerts/AlertEngine.kt` (constantes `TEMP_NORMAL_MIN_C` y `TEMP_NORMAL_MAX_C`, comentadas "provisional, lo confirma el pediatra"; regla y clave); `ui/screens/SettingsScreen.kt` (rango en modo lectura); `docs/AUDIO_BOARD_API.md`; `app/src/test/.../alerts/AlertEngineTest.kt`.

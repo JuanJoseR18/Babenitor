@@ -1,5 +1,6 @@
 package com.uvitos.babenitor.ui.screens
 
+import com.uvitos.babenitor.alerts.*
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.ui.components.*
 import android.content.Intent
@@ -123,6 +124,24 @@ fun SettingsScreen(
                             context.startActivity(intent)
                         }) { Text("Permitir") }
                     }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            SectionTitle("Temperatura del bebé")
+            SectionCard {
+                Column(Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Rango normal: ${formatCelsius(TEMP_NORMAL_MIN_C)} a ${formatCelsius(TEMP_NORMAL_MAX_C)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "Babenitor te avisa si la temperatura sale de este rango. Es un valor " +
+                            "provisional: lo confirma el pediatra.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

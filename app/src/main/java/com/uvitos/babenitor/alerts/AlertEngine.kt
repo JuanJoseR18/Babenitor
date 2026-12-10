@@ -2,9 +2,31 @@ package com.uvitos.babenitor.alerts
 
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.model.*
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Board data older than this is not trusted for alerts and shows as "Sin datos recientes". */
 const val STALE_AFTER_MS = 30_000L
+
+/**
+ * Normal body temperature of the baby, in °C, both ends included (HU-06).
+ * Provisional values around a baby's average of about 37 °C: to be confirmed by the pediatrician.
+ */
+const val TEMP_NORMAL_MIN_C = 36.5f
+const val TEMP_NORMAL_MAX_C = 37.5f
+
+/** "37,2 °C": one decimal, Spanish decimal comma. */
+fun formatCelsius(celsius: Float): String =
+    String.format(Locale.forLanguageTag("es-CO"), "%.1f °C", celsius)
+
+/**
+ * True when [celsius] is outside the normal range. It compares the value rounded
+ * to one decimal, the one the caregiver sees, so "37,5 °C" never alerts.
+ */
+fun temperatureOutOfRange(celsius: Float): Boolean {
+    val shown = (celsius * 10f).roundToInt() / 10f
+    return shown < TEMP_NORMAL_MIN_C || shown > TEMP_NORMAL_MAX_C
+}
 
 /** How long the app shows "Buscando dispositivos…" before it says "Sin conexión". */
 const val SEARCH_GRACE_MS = 20_000L
@@ -117,7 +139,19 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
         }
         trueSince.keys.retainAll(seenKeys)
 
-        when (freshAudioTempStatus(snapshot)?.soundState) {
+        val audioTemp = freshAudioTempStatus(snapshot)
+        // A null reading is "Temperatura no disponible" and never alerts.
+        audioTemp?.temperatureCelsius?.takeIf(::temperatureOutOfRange)?.let { celsius ->
+            val side = if (celsius > TEMP_NORMAL_MAX_C) "por encima" else "por debajo"
+            active[KEY_TEMPERATURE] = AlertCondition(
+                title = "Temperatura fuera de rango: ${formatCelsius(celsius)}",
+                detail = "La temperatura del bebé está $side del rango normal " +
+                    "(${formatCelsius(TEMP_NORMAL_MIN_C)} a ${formatCelsius(TEMP_NORMAL_MAX_C)}).",
+                category = AlertCategory.Temperatura
+            )
+        }
+
+        when (audioTemp?.soundState) {
             SoundState.Llanto -> active[KEY_CRYING] = AlertCondition(
                 title = "El bebé está llorando",
                 detail = "Llanto detectado en la habitación.",
@@ -139,5 +173,6 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
         const val KEY_RISK_PREFIX = "zona_riesgo_"
         const val KEY_CRYING = "llanto"
         const val KEY_LOUD = "sonido_fuerte"
+        const val KEY_TEMPERATURE = "temperatura"
     }
 }

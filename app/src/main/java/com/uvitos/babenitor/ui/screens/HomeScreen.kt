@@ -181,7 +181,9 @@ fun HomeScreen(
                         icon = Icons.Default.Info,
                         label = "Temperatura",
                         value = status.temperature,
-                        valueColor = if (audioTemp?.temperatureCelsius == null) RiskRed else MaterialTheme.colorScheme.onSurface
+                        valueColor = audioTemp?.temperatureCelsius
+                            ?.takeUnless(::temperatureOutOfRange)
+                            ?.let { MaterialTheme.colorScheme.onSurface } ?: RiskRed
                     )
                     InfoRow(
                         icon = Icons.Default.VolumeUp,

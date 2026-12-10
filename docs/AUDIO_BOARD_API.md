@@ -1,7 +1,7 @@
 # Audio + temperature board: API for the Babenitor app
 
 This is the contract between the Babenitor Android app and the second ESP32
-(sound level, crying detection, room temperature). The app already implements
+(sound level, crying detection, the baby's body temperature). The app already implements
 its side (`HttpEsp32Bridge.kt`, `Esp32Json.kt`), so a board that follows this
 document shows up in the app with no app changes.
 
@@ -70,7 +70,7 @@ The latest readings. The app polls it **every second**.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `temperature_c` | number or `null` | no | Room temperature in °C. Omit or send `null` if the sensor failed. |
+| `temperature_c` | number or `null` | no | The baby's **body** temperature in °C (MLX90614, no contact). Omit or send `null` if the reading is not valid. |
 | `humidity` | number or `null` | no | Relative humidity, %. |
 | `sound_db` | number or `null` | no | Current sound level (dB, or a relative level; shown for information only). |
 | `sound_state` | string | yes | `"quiet"`, `"crying"` or `"loud"`. Anything else means "not available". |
@@ -92,8 +92,14 @@ How the app uses it:
   state has changed to something else in between.
 - If `age_ms` is over **30 000**, the app treats the data as stale and ignores it
   for alerts ("Sin datos recientes").
-- Temperature is displayed on the Home screen. The app does not raise
-  temperature alerts yet.
+- Temperature is displayed on the Home screen. The app raises "Temperatura
+  fuera de rango: [valor] °C" when the reading, rounded to one decimal, is
+  outside **36.5 – 37.5 °C** (both ends are normal; provisional range, to be
+  confirmed by the pediatrician). A `null` reading shows "Temperatura no
+  disponible" and never alerts.
+- The MLX90614 measures skin, which is usually below body temperature. If the
+  firmware sends the raw skin reading, the app will alert all the time: the
+  firmware must correct the reading (calibrate it against a thermometer).
 
 ### `GET /audio` (later, not agreed yet)
 
