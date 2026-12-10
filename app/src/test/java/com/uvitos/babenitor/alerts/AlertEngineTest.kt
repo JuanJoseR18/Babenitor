@@ -3,6 +3,7 @@ package com.uvitos.babenitor.alerts
 import com.uvitos.babenitor.esp32.*
 import com.uvitos.babenitor.model.*
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -102,6 +103,34 @@ class AlertEngineTest {
         assertNull(engine.evaluate(snapshot(camera()), emptyList(), 0L)[AlertEngine.KEY_FALL])
         assertNull(engine.evaluate(snapshot(camera(fall = true, ageMillis = 31_000)), emptyList(), 0L)[AlertEngine.KEY_FALL])
         assertNull(engine.evaluate(snapshot(camera(fall = true, connected = false)), emptyList(), 0L)[AlertEngine.KEY_FALL])
+    }
+
+    @Test
+    fun abnormalMotionCountsAtOnceAndBypassesPause() {
+        val condition = AlertEngine().evaluate(snapshot(camera(abnormalMotion = true)), emptyList(), 0L)
+            .getValue(AlertEngine.KEY_ABNORMAL_MOTION)
+        assertEquals("Movimiento anormal del bebé: revísalo", condition.title)
+        assertEquals(AlertCategory.MovimientoAnormal, condition.category)
+        assertTrue(condition.bypassPause)
+    }
+
+    @Test
+    fun abnormalMotionIgnoredWithoutEventOrWithOldData() {
+        val engine = AlertEngine()
+        assertNull(engine.evaluate(snapshot(camera()), emptyList(), 0L)[AlertEngine.KEY_ABNORMAL_MOTION])
+        assertNull(engine.evaluate(snapshot(camera(abnormalMotion = true, ageMillis = 31_000)), emptyList(), 0L)[AlertEngine.KEY_ABNORMAL_MOTION])
+    }
+
+    @Test
+    fun noSafetyTextGivesADiagnosis() {
+        val all = AlertEngine().evaluate(
+            snapshot(camera(abnormalPosture = true, fall = true, abnormalMotion = true)), emptyList(), 0L
+        )
+        assertEquals(3, all.size)
+        all.values.forEach {
+            assertFalse(it.title.contains("convuls", ignoreCase = true))
+            assertFalse(it.detail.contains("convuls", ignoreCase = true))
+        }
     }
 
     @Test

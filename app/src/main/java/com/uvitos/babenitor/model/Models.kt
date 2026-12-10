@@ -61,6 +61,7 @@ data class Zone(
 enum class AlertCategory(val label: String, val safety: Boolean = false) {
     PosicionAnormal("Posición anormal", safety = true),
     Caida("Caída", safety = true),
+    MovimientoAnormal("Movimiento anormal", safety = true),
     Llanto("Llanto"),
     Sonido("Sonido fuerte"),
     Zona("Zona"),

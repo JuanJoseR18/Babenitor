@@ -15,20 +15,20 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14, A-71 por el paso 15; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14, A-71 por el paso 15, A-72 por el paso 16; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 66 |
+| Cumple | 67 |
 | Parcial | 6 |
-| Falta | 4 |
+| Falta | 3 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 2 |
+| Alta | 1 |
 | Media | 2 |
 | Baja | 12 |
 
@@ -143,7 +143,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | -- | ---- | ------ | --------- | --------- | ------------------- |
 | A-70 | HU-13 CA-1 | Cumple (paso 14) | Alta | `AlertEngine.kt:74-81` alerta solo con `face_down`, con el título "Bebé boca abajo"; categoría `BocaAbajo` (`Models.kt:60`), canal y banner "Bebé boca abajo" (`AlertNotifier.kt:163`, `HomeScreen.kt:403`) | Evento de postura anormal (P2) → "Posición anormal del bebé". La categoría y el canal pasan a ser de seguridad |
 | A-71 | HU-14 CA-1 | Cumple (paso 15) | Alta | No hay campo, regla ni texto | Regla + "Posible caída del bebé" + pruebas. Pendiente de probar con el dispositivo |
-| A-72 | HU-15 CA-1 | Falta | Alta | No hay campo, regla ni texto | Regla + "Movimiento anormal del bebé: revísalo" (sin "convulsión") + pruebas. Pendiente de probar con el dispositivo |
+| A-72 | HU-15 CA-1 | Cumple (paso 16) | Alta | No hay campo, regla ni texto | Regla + "Movimiento anormal del bebé: revísalo" (sin "convulsión") + pruebas. Pendiente de probar con el dispositivo |
 | A-73 | HU-13 CA-3 sin datos de cámara | Cumple | — | `freshCameraStatus` (`AlertEngine.kt:43-46`); prueba `AlertEngineTest.kt:45-50` | — |
 | A-74 | Spec §4 (alertas de seguridad durante la pausa) | Cumple (paso 14) | — | Boca abajo salta la pausa (`AlertEngine.kt:79`, `MonitorRepository.kt:149`). Falta extenderlo a caída y movimiento y que el PO lo confirme (P6) | — |
 
@@ -441,7 +441,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba unitaria: `fall` → alerta (salta la pausa); sin `fall` → nada; datos viejos → nada.
   - Depende: paso 13. **Pendiente de probar con el dispositivo.**
 
-- [ ] **Paso 16. HU-15: movimiento anormal**
+- [x] **Paso 16. HU-15: movimiento anormal** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 79 pruebas, 0 fallos (`AlertEngineTest` 3 nuevas). `abnormal_motion` → "Movimiento anormal del bebé: revísalo" (detalle: "La cámara ve movimientos bruscos y repetidos que no paran."), categoría `MovimientoAnormal`, de seguridad. Una prueba revisa que ningún texto de las tres alertas de seguridad contenga "convuls". Pendiente de probar con el dispositivo.
   - Objetivo: alerta "Movimiento anormal del bebé: revísalo" con `abnormal_motion`, sin la palabra "convulsión" ni ningún diagnóstico.
   - Cierra: A-72.
   - Archivos: `alerts/AlertEngine.kt`, `model/Models.kt` (categoría `MovimientoAnormal`), `ui/components/Components.kt`, `app/src/test/.../alerts/AlertEngineTest.kt`.

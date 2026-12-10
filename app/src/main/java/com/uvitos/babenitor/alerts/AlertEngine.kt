@@ -87,6 +87,15 @@ fun safetyConditions(camera: CameraStatus): Map<String, AlertCondition> {
             bypassPause = true
         )
     }
+    // Never "convulsión" or any diagnosis: the app only says what the camera saw.
+    if (camera.abnormalMotion) {
+        result[AlertEngine.KEY_ABNORMAL_MOTION] = AlertCondition(
+            title = "Movimiento anormal del bebé: revísalo",
+            detail = "La cámara ve movimientos bruscos y repetidos que no paran.",
+            category = AlertCategory.MovimientoAnormal,
+            bypassPause = true
+        )
+    }
     if (camera.abnormalPosture) {
         result[AlertEngine.KEY_ABNORMAL_POSTURE] = AlertCondition(
             title = "Posición anormal del bebé",
@@ -190,6 +199,7 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
     companion object {
         const val KEY_ABNORMAL_POSTURE = "posicion_anormal"
         const val KEY_FALL = "caida"
+        const val KEY_ABNORMAL_MOTION = "movimiento_anormal"
         const val KEY_OUTSIDE_SAFE = "zona_fuera_segura"
         const val KEY_RISK_PREFIX = "zona_riesgo_"
         const val KEY_CRYING = "llanto"
