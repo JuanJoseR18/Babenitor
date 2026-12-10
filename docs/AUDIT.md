@@ -15,13 +15,13 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14, A-71 por el paso 15, A-72 por el paso 16; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14, A-71 por el paso 15, A-72 por el paso 16, A-91 por el paso 20; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 67 |
+| Cumple | 68 |
 | Parcial | 6 |
-| Falta | 3 |
+| Falta | 2 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
@@ -29,7 +29,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 1 |
-| Media | 2 |
+| Media | 1 |
 | Baja | 12 |
 
 **Las 3 cosas más graves:**
@@ -164,7 +164,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
 | A-90 | HU-11 CA-1 evento continuo | Cumple | — | `MonitorRepository.kt:146-148, 117` | — |
-| A-91 | HU-11 CA-2 intervalo para volver a alertar | Falta | Media | No hay intervalo: si el estado alterna (llanto, tranquilo, llanto), cada cambio notifica | Constante `REALERT_AFTER_MS` provisional (P8) + pruebas |
+| A-91 | HU-11 CA-2 intervalo para volver a alertar | Cumple (paso 20) | Media | No hay intervalo: si el estado alterna (llanto, tranquilo, llanto), cada cambio notifica | Constante `REALERT_AFTER_MS` provisional (P8) + pruebas |
 | A-92 | HU-11 CA-3 tipos distintos | Cumple | — | Claves distintas por tipo (`AlertEngine.kt:123-127`) | — |
 | A-93 | HU-11 CA-4 alerta no entregada | Cumple | — | Sin datos frescos se cierran los eventos (`AlertEngine.kt:43-51`) y al volver se levantan de nuevo | — |
 
@@ -479,7 +479,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: escuchar, detener y comprobar que no queda ningún archivo.
   - Depende: **firmware**. `/audio` no existe y su formato está "not agreed" en `AUDIO_BOARD_API.md` §3; hay que acordarlo antes de empezar. Si no cabe en una sesión, se parte en dos (reproducción / UI).
 
-- [ ] **Paso 20. HU-11: intervalo para volver a alertar (Should)**
+- [x] **Paso 20. HU-11: intervalo para volver a alertar (Should)** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 84 pruebas, 0 fallos (`AlertTrackerTest` 5 nuevas, 1 ajustada). `REALERT_AFTER_MS = 60_000` (provisional) en `alerts/AlertTracker.kt`: si el mismo evento termina y vuelve antes de 60 s desde su última notificación, se agrupa y no se notifica. Solo cuentan las notificaciones entregadas, así que una alerta retenida por la pausa nunca se agrupa (CA-4); la que se notifica al reanudar sí inicia el intervalo. **Cambio respecto al plan, por confirmar:** las alertas que saltan la pausa (seguridad y desconexión) tampoco se agrupan. Si no, una placa que se cae otra vez justo después de "conectado de nuevo" quedaría como conectada para el cuidador, y una segunda caída no sonaría. `docs/AUDIO_BOARD_API.md` lo explica. Pendiente la prueba manual.
   - Objetivo: el mismo evento no vuelve a notificarse antes de 60 s, aunque el estado parpadee.
   - Cierra: A-91.
   - Archivos: `alerts/AlertTracker.kt` (`REALERT_AFTER_MS = 60_000`, provisional), `app/src/test/.../alerts/AlertTrackerTest.kt`.

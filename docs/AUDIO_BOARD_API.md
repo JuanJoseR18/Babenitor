@@ -89,7 +89,8 @@ How the app uses it:
   threshold to `sound_db`. Debounce on the board (for example, crying for a few
   seconds before reporting `crying`) so a single noise doesn't trigger an alert.
 - An alert fires once when the state starts. It can fire again only after the
-  state has changed to something else in between.
+  state has changed to something else in between, and at least 60 s after the
+  last time it fired (crying, quiet, crying within a minute gives one alert).
 - If `age_ms` is over **30 000**, the app treats the data as stale and ignores it
   for alerts ("Sin datos recientes").
 - Temperature is displayed on the Home screen. The app raises "Temperatura

@@ -143,7 +143,7 @@ object MonitorRepository {
     /** Ends the pause and notifies only the held events that are still active. */
     private fun endPause() {
         _pausedUntil.value = null
-        tracker.resume().forEach(::addAlert)
+        tracker.resume(System.currentTimeMillis()).forEach(::addAlert)
     }
 
     fun pauseAlerts(minutes: Int) {
