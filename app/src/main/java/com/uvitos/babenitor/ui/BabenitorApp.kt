@@ -53,7 +53,7 @@ private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
 }
 
 @Composable
-fun BabenitorApp() {
+fun BabenitorApp(alertToOpen: Int? = null, onAlertOpened: () -> Unit = {}) {
     val repo = MonitorRepository
     var currentTab by remember { mutableStateOf(AppTab.Inicio) }
     val darkTheme by repo.darkTheme.collectAsStateWithLifecycle()
@@ -81,6 +81,11 @@ fun BabenitorApp() {
 
     LaunchedEffect(Unit) {
         repo.messages.collect { notify(it) }
+    }
+
+    // A tapped notification opens Alertas; the screen then shows that alert.
+    LaunchedEffect(alertToOpen) {
+        if (alertToOpen != null) currentTab = AppTab.Alertas
     }
 
     LaunchedEffect(connection) {
@@ -164,6 +169,8 @@ fun BabenitorApp() {
 
                     AppTab.Alertas -> AlertsScreen(
                         alerts = visibleAlerts,
+                        alertToOpen = alertToOpen,
+                        onAlertOpened = onAlertOpened,
                         pausedUntil = pausedLabel,
                         onBack = { currentTab = AppTab.Inicio },
                         onPause = { repo.pauseAlerts(it) },

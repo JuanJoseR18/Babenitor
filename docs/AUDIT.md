@@ -15,13 +15,13 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 57 |
-| Parcial | 10 |
-| Falta | 9 |
+| Cumple | 59 |
+| Parcial | 9 |
+| Falta | 8 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
@@ -29,8 +29,8 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 6 |
-| Media | 5 |
-| Baja | 14 |
+| Media | 4 |
+| Baja | 13 |
 
 **Las 3 cosas más graves:**
 
@@ -89,9 +89,9 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
-| A-20 | HU-07 CA-1 tipo y hora | Parcial | Baja | `alerts/AlertNotifier.kt:205-212`: la hora sí aparece (`setWhen`), pero el tipo (Zona, Llanto…) no se muestra; solo el título | Agregar `setSubText(category.label)` |
+| A-20 | HU-07 CA-1 tipo y hora | Cumple (paso 8) | Baja | `alerts/AlertNotifier.kt:205-212`: la hora sí aparece (`setWhen`), pero el tipo (Zona, Llanto…) no se muestra; solo el título | Agregar `setSubText(category.label)` |
 | A-21 | HU-07 CA-2 bloqueado o app cerrada | Cumple | — | Servicio en primer plano (`service/MonitorService.kt:37-68`), canales `IMPORTANCE_HIGH` (`AlertNotifier.kt:163-183`). Falta probarlo en el teléfono | — |
-| A-22 | HU-07 CA-3 abrir el detalle | Falta | Media | `AlertNotifier.kt:244-248` abre `MainActivity` sin el id de la alerta y con el mismo `requestCode` (0) para todas; la app abre en Inicio (`ui/BabenitorApp.kt:58`) | Pasar el id en el intent, usar un `requestCode` por alerta y abrir Alertas con el detalle |
+| A-22 | HU-07 CA-3 abrir el detalle | Cumple (paso 8) | Media | `AlertNotifier.kt:244-248` abre `MainActivity` sin el id de la alerta y con el mismo `requestCode` (0) para todas; la app abre en Inicio (`ui/BabenitorApp.kt:58`) | Pasar el id en el intent, usar un `requestCode` por alerta y abrir Alertas con el detalle |
 | A-23 | HU-07 CA-4 notificaciones desactivadas | Cumple | — | `HomeScreen.kt:194-203` (texto exacto + "Activar"), `ui/screens/SettingsScreen.kt:104-126` ("Permitir"), permiso pedido en `MainActivity.kt:237-239` | — |
 | A-24 | HU-07, HU-10, HU-12 (no hay pausa indefinida) | Cumple (paso 6) | Alta | `data/MonitorRepository.kt:176` y `SettingsScreen.kt:97-103`: el interruptor "Notificar alertas" apaga sin límite de tiempo todas las notificaciones salvo boca abajo, incluida la desconexión | Pregunta P4. Recomendación: quitar el interruptor; el permiso de Android ya cubre el caso |
 | A-25 | HU-10, HU-12 | Cumple (paso 6) | Alta | `AlertNotifier.kt:233` acción "Detener" → `MonitorService.kt:38-43` apaga toda la vigilancia hasta que se vuelva a abrir la app, sin aviso | Pregunta P4 |
@@ -372,7 +372,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: apagar la placa 2 y mirar Inicio.
   - Depende: nada.
 
-- [ ] **Paso 8. HU-07: la notificación abre el detalle y muestra el tipo**
+- [x] **Paso 8. HU-07: la notificación abre el detalle y muestra el tipo** — hecho: `./gradlew testDebugUnitTest assembleDebug lint` → BUILD SUCCESSFUL, 54 pruebas, 0 fallos, lint sin errores. Cada notificación lleva el id de su alerta con un `requestCode` propio y muestra el tipo como subtexto. `MainActivity` lee el id al abrirse (no al girar la pantalla) y en `onNewIntent`; la app pasa a Alertas, abre el detalle y marca la alerta como leída. La notificación permanente sigue abriendo Inicio. Pendiente la prueba manual.
   - Objetivo: al tocar una notificación se abre Alertas con el detalle de esa alerta; la notificación muestra el tipo.
   - Cierra: A-20, A-22.
   - Archivos: `alerts/AlertNotifier.kt` (extra con el id, `requestCode` por alerta, `setSubText(tipo)`); `MainActivity.kt` (leer el extra en `onCreate` y en `onNewIntent`); `ui/BabenitorApp.kt` y `ui/screens/AlertsScreen.kt` (abrir la pestaña y el detalle).

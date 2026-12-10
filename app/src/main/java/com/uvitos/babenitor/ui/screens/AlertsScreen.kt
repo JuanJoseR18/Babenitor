@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,8 @@ private enum class AlertFilter { Todas, Hoy, Ayer }
 @Composable
 fun AlertsScreen(
     alerts: List<AlertItem>,
+    alertToOpen: Int?,
+    onAlertOpened: () -> Unit,
     pausedUntil: String?,
     onBack: () -> Unit,
     onPause: (Int) -> Unit,
@@ -55,6 +58,15 @@ fun AlertsScreen(
 ) {
     var filter by remember { mutableStateOf(AlertFilter.Todas) }
     var selectedAlert by remember { mutableStateOf<AlertItem?>(null) }
+
+    LaunchedEffect(alertToOpen) {
+        if (alertToOpen == null) return@LaunchedEffect
+        alerts.firstOrNull { it.id == alertToOpen }?.let {
+            selectedAlert = it
+            onAlertClick(it.id)
+        }
+        onAlertOpened()
+    }
 
     val unreadCount = alerts.count { it.unread }
     val todayCount = alerts.count { it.isToday }

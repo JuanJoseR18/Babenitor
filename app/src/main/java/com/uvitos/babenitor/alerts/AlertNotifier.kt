@@ -70,6 +70,7 @@ class AlertNotifier(context: Context) {
             .setSmallIcon(R.drawable.ic_stat_babenitor)
             .setContentTitle(alert.title)
             .setContentText(alert.detail)
+            .setSubText(alert.category.label)
             .setStyle(NotificationCompat.BigTextStyle().bigText(alert.detail))
             .setPriority(if (faceDown) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
             .setCategory(if (faceDown) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
@@ -77,7 +78,7 @@ class AlertNotifier(context: Context) {
             .setWhen(alert.occurredAtMillis)
             .setShowWhen(true)
             .setAutoCancel(true)
-            .setContentIntent(openAppIntent())
+            .setContentIntent(openAlertIntent(alert.id))
             .build()
         try {
             manager.notify(NOTIFICATION_ALERT_BASE + alert.id, notification)
@@ -109,6 +110,15 @@ class AlertNotifier(context: Context) {
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         context, 0,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Opens the detail of [alertId]. One request code per alert, so each keeps its own id. */
+    private fun openAlertIntent(alertId: Int): PendingIntent = PendingIntent.getActivity(
+        context, NOTIFICATION_ALERT_BASE + alertId,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.EXTRA_ALERT_ID, alertId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
