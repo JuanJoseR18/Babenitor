@@ -24,36 +24,10 @@ class AppPreferences(context: Context) {
         }.apply()
     }
 
-    fun loadZones(): List<Zone> = runCatching {
-        val array = JSONArray(prefs.getString(KEY_ZONES, "[]"))
-        (0 until array.length()).map { i ->
-            val o = array.getJSONObject(i)
-            Zone(
-                id = o.getString("id"),
-                name = o.getString("name"),
-                type = ZoneType.valueOf(o.getString("type")),
-                rule = o.optString("rule"),
-                area = ZoneRect(
-                    o.getDouble("left").toFloat(),
-                    o.getDouble("top").toFloat(),
-                    o.getDouble("width").toFloat(),
-                    o.getDouble("height").toFloat()
-                )
-            )
-        }
-    }.getOrDefault(emptyList())
+    fun loadZones(): List<Zone> = ZoneJson.decode(prefs.getString(KEY_ZONES, null))
 
     fun saveZones(zones: List<Zone>) {
-        val array = JSONArray()
-        zones.forEach { z ->
-            array.put(
-                JSONObject()
-                    .put("id", z.id).put("name", z.name).put("type", z.type.name).put("rule", z.rule)
-                    .put("left", z.area.left.toDouble()).put("top", z.area.top.toDouble())
-                    .put("width", z.area.width.toDouble()).put("height", z.area.height.toDouble())
-            )
-        }
-        prefs.edit().putString(KEY_ZONES, array.toString()).apply()
+        prefs.edit().putString(KEY_ZONES, ZoneJson.encode(zones)).apply()
     }
 
     fun loadAlerts(): List<AlertItem> = runCatching {

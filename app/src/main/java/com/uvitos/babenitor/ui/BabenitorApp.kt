@@ -160,10 +160,7 @@ fun BabenitorApp(alertToOpen: Int? = null, onAlertOpened: () -> Unit = {}) {
                         zones = zones,
                         connection = connection,
                         onBack = { currentTab = AppTab.Inicio },
-                        onSaveZones = { updated ->
-                            repo.saveZones(updated)
-                            notify("Cambios guardados")
-                        },
+                        onSaveZones = { repo.saveZones(it) },
                         onNotify = { notify(it) }
                     )
 

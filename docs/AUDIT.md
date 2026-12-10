@@ -15,13 +15,13 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 59 |
-| Parcial | 9 |
-| Falta | 8 |
+| Cumple | 61 |
+| Parcial | 8 |
+| Falta | 7 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
@@ -29,7 +29,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 6 |
-| Media | 4 |
+| Media | 2 |
 | Baja | 13 |
 
 **Las 3 cosas más graves:**
@@ -101,12 +101,12 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
-| A-30 | HU-01 CA-1 guardar | Parcial | Media | El "Guardar" del diálogo (`ZonesScreen.kt:306-335`) solo cambia el borrador; se persiste con "Guardar cambios" (`:236-246`). Si el cuidador cambia de pestaña, la zona se pierde sin aviso | Persistir al tocar "Guardar" (o avisar que hay cambios sin guardar) |
+| A-30 | HU-01 CA-1 guardar | Cumple (paso 9) | Media | El "Guardar" del diálogo (`ZonesScreen.kt:306-335`) solo cambia el borrador; se persiste con "Guardar cambios" (`:236-246`). Si el cuidador cambia de pestaña, la zona se pierde sin aviso | Persistir al tocar "Guardar" (o avisar que hay cambios sin guardar) |
 | A-31 | HU-01 CA-2 editar, eliminar, aplica de inmediato | Cumple | — | `ZonesScreen.kt:102-109, 215-220`; `MonitorRepository.kt:216-220`; el motor lee las zonas en cada evaluación (`:116`) | — |
 | A-32 | HU-01 CA-3 zona incompleta | Cumple | — | `ZonesScreen.kt:311`, texto exacto | — |
 | A-33 | HU-01 CA-4 cámara desconectada | Cumple | — | `ZonesScreen.kt:139-146` (texto exacto) y `:89` (no deja crear) | — |
 | A-34 | HU-01 persistencia (matriz §10) | Cumple | — | `data/AppPreferences.kt:143-173`; se cargan al iniciar (`MonitorRepository.kt:77`) | — |
-| A-35 | Matriz §10 HU-01 | Falta | Media | No hay pruebas de `ZoneRect.contains` (bordes) ni de la ida y vuelta del JSON de zonas | Sacar el codec JSON a funciones puras y probarlo |
+| A-35 | Matriz §10 HU-01 | Cumple (paso 9) | Media | No hay pruebas de `ZoneRect.contains` (bordes) ni de la ida y vuelta del JSON de zonas | Sacar el codec JSON a funciones puras y probarlo |
 
 ### 2.5 HU-02 Alerta de zona (Must)
 
@@ -380,7 +380,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba: sin prueba unitaria (es navegación de Android). Manual: con la app cerrada, provocar dos alertas y tocar cada notificación → se abre el detalle correcto.
   - Depende: nada.
 
-- [ ] **Paso 9. HU-01: "Guardar" guarda la zona + pruebas de zonas**
+- [x] **Paso 9. HU-01: "Guardar" guarda la zona + pruebas de zonas** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 59 pruebas, 0 fallos (`ZoneJsonTest` 3 y `ZoneRectTest` 2 nuevas). Se quita "Guardar cambios": el "Guardar" del diálogo guarda la zona en el momento y avisa "Zona «[nombre]» guardada.". Cambio respecto al plan: como borrar ya no tiene un segundo paso para arrepentirse, la papelera pide confirmación ("¿Eliminar «[nombre]»? Dejarás de recibir alertas de esta zona."). El JSON de zonas vive en `data/ZoneJson.kt`. Pendiente la prueba manual.
   - Objetivo: la zona queda guardada al tocar "Guardar", sin un segundo botón; contención y persistencia probadas.
   - Cierra: A-30, A-35.
   - Archivos: `ui/screens/ZonesScreen.kt` (guardar al confirmar y al eliminar; se quita "Guardar cambios"); `data/AppPreferences.kt` (sacar el JSON de zonas a funciones puras); nuevos `app/src/test/.../data/ZoneJsonTest.kt` y `app/src/test/.../model/ZoneRectTest.kt`.

@@ -30,8 +30,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -77,7 +75,7 @@ fun ZonesScreen(
     onSaveZones: (List<Zone>) -> Unit,
     onNotify: (String) -> Unit
 ) {
-    var draftZones by remember(zones) { mutableStateOf(zones) }
+    var zoneToDelete by remember { mutableStateOf<Zone?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var editingZoneId by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
@@ -146,7 +144,7 @@ fun ZonesScreen(
             Spacer(Modifier.height(14.dp))
         }
 
-        if (draftZones.isEmpty()) {
+        if (zones.isEmpty()) {
             DemoBanner(
                 text = "No hay zonas configuradas: no recibirás alertas de ubicación.",
                 containerColor = WarningAmber.copy(alpha = 0.14f),
@@ -158,7 +156,7 @@ fun ZonesScreen(
         RoomPreview(
             image = snapshot.image,
             loading = snapshot.loading,
-            zones = draftZones,
+            zones = zones,
             dimmed = !cameraAvailable,
             interactive = canEdit,
             placementActive = placingArea,
@@ -203,12 +201,12 @@ fun ZonesScreen(
 
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "Zonas configuradas (${draftZones.size})",
+            text = "Zonas configuradas (${zones.size})",
             style = MaterialTheme.typography.titleLarge
         )
         Spacer(Modifier.height(10.dp))
 
-        draftZones.forEach { zone ->
+        zones.forEach { zone ->
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -236,7 +234,7 @@ fun ZonesScreen(
                         )
                     }
                     IconButton(
-                        onClick = { draftZones = draftZones.filterNot { it.id == zone.id } },
+                        onClick = { zoneToDelete = zone },
                         enabled = canEdit
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = "Eliminar ${zone.name}")
@@ -254,18 +252,6 @@ fun ZonesScreen(
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.size(8.dp))
             Text("Agregar zona")
-        }
-        Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = { onSaveZones(draftZones) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = canEdit,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentIndigo,
-                contentColor = Color.White
-            )
-        ) {
-            Text("Guardar cambios")
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -345,11 +331,11 @@ fun ZonesScreen(
                             },
                             area = area
                         )
-                        draftZones = if (editingZoneId == null) {
-                            draftZones + saved
-                        } else {
-                            draftZones.map { if (it.id == editingZoneId) saved else it }
-                        }
+                        onSaveZones(
+                            if (editingZoneId == null) zones + saved
+                            else zones.map { if (it.id == editingZoneId) saved else it }
+                        )
+                        onNotify("Zona «${saved.name}» guardada.")
                         newName = ""
                         pendingArea = null
                         editingZoneId = null
@@ -365,6 +351,24 @@ fun ZonesScreen(
                         pendingArea = null
                     }
                 ) { Text("Cancelar") }
+            }
+        )
+    }
+
+    zoneToDelete?.let { zone ->
+        AlertDialog(
+            onDismissRequest = { zoneToDelete = null },
+            title = { Text("¿Eliminar «${zone.name}»?") },
+            text = { Text("Dejarás de recibir alertas de esta zona.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSaveZones(zones.filterNot { it.id == zone.id })
+                    onNotify("Zona «${zone.name}» eliminada.")
+                    zoneToDelete = null
+                }) { Text("Eliminar", color = RiskRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { zoneToDelete = null }) { Text("Cancelar") }
             }
         )
     }
