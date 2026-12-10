@@ -15,12 +15,12 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 64 |
-| Parcial | 7 |
+| Cumple | 65 |
+| Parcial | 6 |
 | Falta | 5 |
 | Incorrecto | 3 |
 | Sobra | 3 |
@@ -28,7 +28,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 4 |
+| Alta | 3 |
 | Media | 2 |
 | Baja | 12 |
 
@@ -141,11 +141,11 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
-| A-70 | HU-13 CA-1 | Parcial | Alta | `AlertEngine.kt:74-81` alerta solo con `face_down`, con el título "Bebé boca abajo"; categoría `BocaAbajo` (`Models.kt:60`), canal y banner "Bebé boca abajo" (`AlertNotifier.kt:163`, `HomeScreen.kt:403`) | Evento de postura anormal (P2) → "Posición anormal del bebé". La categoría y el canal pasan a ser de seguridad |
+| A-70 | HU-13 CA-1 | Cumple (paso 14) | Alta | `AlertEngine.kt:74-81` alerta solo con `face_down`, con el título "Bebé boca abajo"; categoría `BocaAbajo` (`Models.kt:60`), canal y banner "Bebé boca abajo" (`AlertNotifier.kt:163`, `HomeScreen.kt:403`) | Evento de postura anormal (P2) → "Posición anormal del bebé". La categoría y el canal pasan a ser de seguridad |
 | A-71 | HU-14 CA-1 | Falta | Alta | No hay campo, regla ni texto | Regla + "Posible caída del bebé" + pruebas. Pendiente de probar con el dispositivo |
 | A-72 | HU-15 CA-1 | Falta | Alta | No hay campo, regla ni texto | Regla + "Movimiento anormal del bebé: revísalo" (sin "convulsión") + pruebas. Pendiente de probar con el dispositivo |
 | A-73 | HU-13 CA-3 sin datos de cámara | Cumple | — | `freshCameraStatus` (`AlertEngine.kt:43-46`); prueba `AlertEngineTest.kt:45-50` | — |
-| A-74 | Spec §4 (alertas de seguridad durante la pausa) | Cumple | — | Boca abajo salta la pausa (`AlertEngine.kt:79`, `MonitorRepository.kt:149`). Falta extenderlo a caída y movimiento y que el PO lo confirme (P6) | — |
+| A-74 | Spec §4 (alertas de seguridad durante la pausa) | Cumple (paso 14) | — | Boca abajo salta la pausa (`AlertEngine.kt:79`, `MonitorRepository.kt:149`). Falta extenderlo a caída y movimiento y que el PO lo confirme (P6) | — |
 
 ### 2.9 HU-10 Desconexión (Must)
 
@@ -424,7 +424,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba unitaria: los tres campos presentes; ausentes → `false`; solo `face_down=true` → `abnormal_posture=true`.
   - Depende: firmware del ESP32 #1 (la app queda lista antes).
 
-- [ ] **Paso 14. HU-13: posición anormal**
+- [x] **Paso 14. HU-13: posición anormal** — hecho: `./gradlew testDebugUnitTest assembleDebug lint` → BUILD SUCCESSFUL, 74 pruebas, 0 fallos (`AlertEngineTest` 4 nuevas o reescritas, `AlertCategoryTest` 2 nuevas), lint sin errores. La regla vive en `safetyConditions` (`alerts/AlertEngine.kt`), que usan el motor y el aviso rojo de Inicio. Título "Posición anormal del bebé"; si el bebé está boca abajo, el detalle lo dice. La categoría `BocaAbajo` pasa a `PosicionAnormal` con la marca `safety`; el historial guardado con `BocaAbajo` se sigue leyendo (`AlertCategory.fromStored`). El canal "Bebé boca abajo" se borra y lo reemplaza "Seguridad del bebé", que suena como alarma. Los textos de la pausa ahora dicen que las alertas de seguridad y de desconexión siguen activas, y la tarjeta "Boca abajo" de Alertas pasa a "Seguridad". Pendiente la prueba con el muñeco y el firmware.
   - Objetivo: alerta "Posición anormal del bebé" con el evento de postura anormal, en un canal de seguridad que salta la pausa.
   - Cierra: A-70, A-74.
   - Archivos: `alerts/AlertEngine.kt`; `model/Models.kt` (la categoría `BocaAbajo` pasa a `PosicionAnormal`); `alerts/AlertNotifier.kt` (canal "Seguridad del bebé"; se borra el canal viejo); `data/AppPreferences.kt` (el historial guardado con `BocaAbajo` se sigue leyendo); `ui/screens/HomeScreen.kt`, `ui/screens/AlertsScreen.kt` y `ui/components/Components.kt` (textos e íconos); `app/src/test/.../alerts/AlertEngineTest.kt`.

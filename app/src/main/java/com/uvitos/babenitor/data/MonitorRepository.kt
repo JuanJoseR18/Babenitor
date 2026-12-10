@@ -156,7 +156,7 @@ object MonitorRepository {
             endPause()
             _messages.tryEmit("Las alertas se reanudaron.")
         }
-        _messages.tryEmit("Alertas en pausa hasta ${formatClockTime(until)}. La alerta de boca abajo sigue activa.")
+        _messages.tryEmit("Alertas en pausa hasta ${formatClockTime(until)}. Las alertas de seguridad y de desconexión siguen activas.")
     }
 
     fun resumeAlerts() {

@@ -14,6 +14,9 @@ class AlertEngineTest {
         x: Float = 0.5f,
         y: Float = 0.5f,
         faceDown: Boolean = false,
+        abnormalPosture: Boolean = faceDown,
+        fall: Boolean = false,
+        abnormalMotion: Boolean = false,
         ageMillis: Long = 500L,
         connected: Boolean = true
     ) = CameraTelemetry(
@@ -21,7 +24,8 @@ class AlertEngineTest {
         status = CameraStatus(
             present = present, x = x, y = y, confidence = 0.9f,
             posture = if (faceDown) Posture.BocaAbajo else Posture.BocaArriba, postureConfidence = 0.8f,
-            faceDown = faceDown, nearEdge = false, outsideCrib = false, ageMillis = ageMillis
+            faceDown = faceDown, nearEdge = false, outsideCrib = false, ageMillis = ageMillis,
+            abnormalPosture = abnormalPosture, fall = fall, abnormalMotion = abnormalMotion
         )
     )
 
@@ -55,18 +59,32 @@ class AlertEngineTest {
         area = ZoneRect(0.7f, 0.0f, 0.3f, 0.3f))
 
     @Test
-    fun faceDownCountsAtOnceAndBypassesPause() {
-        val result = AlertEngine().evaluate(snapshot(camera(faceDown = true)), emptyList(), 0L)
-        val condition = result[AlertEngine.KEY_FACE_DOWN]!!
-        assertEquals(AlertCategory.BocaAbajo, condition.category)
+    fun abnormalPostureCountsAtOnceAndBypassesPause() {
+        val result = AlertEngine().evaluate(snapshot(camera(abnormalPosture = true)), emptyList(), 0L)
+        val condition = result[AlertEngine.KEY_ABNORMAL_POSTURE]!!
+        assertEquals("Posición anormal del bebé", condition.title)
+        assertEquals(AlertCategory.PosicionAnormal, condition.category)
         assertTrue(condition.bypassPause)
     }
 
     @Test
-    fun faceDownIgnoredWhenCameraDataIsStaleOrDisconnected() {
+    fun faceDownIsAnAbnormalPosture() {
+        val condition = AlertEngine().evaluate(snapshot(camera(faceDown = true)), emptyList(), 0L)
+            .getValue(AlertEngine.KEY_ABNORMAL_POSTURE)
+        assertEquals("Posición anormal del bebé", condition.title)
+        assertTrue(condition.detail.contains("boca abajo"))
+    }
+
+    @Test
+    fun noPostureEventGivesNoSafetyAlert() {
+        assertTrue(AlertEngine().evaluate(snapshot(camera()), emptyList(), 0L).isEmpty())
+    }
+
+    @Test
+    fun abnormalPostureIgnoredWhenCameraDataIsStaleOrDisconnected() {
         val engine = AlertEngine()
-        assertTrue(engine.evaluate(snapshot(camera(faceDown = true, ageMillis = 31_000)), emptyList(), 0L).isEmpty())
-        assertTrue(engine.evaluate(snapshot(camera(faceDown = true, connected = false)), emptyList(), 0L).isEmpty())
+        assertTrue(engine.evaluate(snapshot(camera(abnormalPosture = true, ageMillis = 31_000)), emptyList(), 0L).isEmpty())
+        assertTrue(engine.evaluate(snapshot(camera(abnormalPosture = true, connected = false)), emptyList(), 0L).isEmpty())
     }
 
     @Test

@@ -26,10 +26,11 @@ class AlertNotifier(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val system = context.getSystemService(NotificationManager::class.java)
 
-        val faceDown = NotificationChannel(
-            CHANNEL_FACE_DOWN, "Bebé boca abajo", NotificationManager.IMPORTANCE_HIGH
+        system.deleteNotificationChannel(OLD_CHANNEL_FACE_DOWN)
+        val safety = NotificationChannel(
+            CHANNEL_SAFETY, "Seguridad del bebé", NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alerta cuando la cámara detecta al bebé boca abajo."
+            description = "Posición anormal, caída o movimiento anormal del bebé. Suena como una alarma."
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
             setSound(
@@ -53,7 +54,7 @@ class AlertNotifier(context: Context) {
             description = "Aviso permanente mientras Babenitor vigila en segundo plano."
             setShowBadge(false)
         }
-        system.createNotificationChannels(listOf(faceDown, alerts, monitoring))
+        system.createNotificationChannels(listOf(safety, alerts, monitoring))
     }
 
     fun canPost(): Boolean =
@@ -63,17 +64,17 @@ class AlertNotifier(context: Context) {
 
     fun postAlert(alert: AlertItem) {
         if (!canPost()) return
-        val faceDown = alert.category == AlertCategory.BocaAbajo
+        val safety = alert.category.safety
         val notification = NotificationCompat.Builder(
-            context, if (faceDown) CHANNEL_FACE_DOWN else CHANNEL_ALERTS
+            context, if (safety) CHANNEL_SAFETY else CHANNEL_ALERTS
         )
             .setSmallIcon(R.drawable.ic_stat_babenitor)
             .setContentTitle(alert.title)
             .setContentText(alert.detail)
             .setSubText(alert.category.label)
             .setStyle(NotificationCompat.BigTextStyle().bigText(alert.detail))
-            .setPriority(if (faceDown) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
-            .setCategory(if (faceDown) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
+            .setPriority(if (safety) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (safety) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setWhen(alert.occurredAtMillis)
             .setShowWhen(true)
@@ -123,7 +124,9 @@ class AlertNotifier(context: Context) {
     )
 
     companion object {
-        const val CHANNEL_FACE_DOWN = "boca_abajo"
+        const val CHANNEL_SAFETY = "seguridad"
+        /** Channel of the old face-down alert, now part of [CHANNEL_SAFETY]. */
+        private const val OLD_CHANNEL_FACE_DOWN = "boca_abajo"
         const val CHANNEL_ALERTS = "alertas"
         const val CHANNEL_MONITORING = "vigilancia"
         const val NOTIFICATION_MONITORING = 1

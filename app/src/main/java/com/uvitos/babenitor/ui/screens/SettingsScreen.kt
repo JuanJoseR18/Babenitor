@@ -95,8 +95,8 @@ fun SettingsScreen(
             SectionCard {
                 Text(
                     text = "Babenitor te avisa de todas las alertas mientras vigila. Para descansar un " +
-                        "rato puedes pausarlas desde Alertas; la pausa termina sola, y la desconexión " +
-                        "y la alerta de bebé boca abajo llegan siempre.",
+                        "rato puedes pausarlas desde Alertas; la pausa termina sola, y las alertas de " +
+                        "seguridad (posición, caída y movimiento) y de desconexión llegan siempre.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(18.dp)

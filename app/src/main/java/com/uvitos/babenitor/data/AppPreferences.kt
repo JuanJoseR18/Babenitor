@@ -34,8 +34,7 @@ class AppPreferences(context: Context) {
         val array = JSONArray(prefs.getString(KEY_ALERTS, "[]"))
         (0 until array.length()).mapNotNull { i ->
             val o = array.getJSONObject(i)
-            val category = runCatching { AlertCategory.valueOf(o.getString("category")) }.getOrNull()
-                ?: return@mapNotNull null
+            val category = AlertCategory.fromStored(o.getString("category")) ?: return@mapNotNull null
             val at = o.getLong("at")
             AlertItem(
                 id = o.getInt("id"),

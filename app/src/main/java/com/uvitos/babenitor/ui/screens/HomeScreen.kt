@@ -65,7 +65,9 @@ fun HomeScreen(
     val camera = freshCameraStatus(telemetry)
     val audioTemp = freshAudioTempStatus(telemetry)
     val babyDetected = camera?.present == true
-    val faceDown = camera?.faceDown == true
+    // The camera's safety event to show at the top, if any (same rule as the alerts).
+    val safetyEvent = camera?.let { safetyConditions(it).values.firstOrNull() }
+    val safetyProblem = safetyEvent != null
     val soundState = audioTemp?.soundState ?: SoundState.NoDisponible
     val soundAvailable = audioTemp != null && soundState != SoundState.NoDisponible
     val zoneProblem = camera?.takeIf { it.present }
@@ -112,8 +114,8 @@ fun HomeScreen(
         )
 
         Spacer(Modifier.height(14.dp))
-        if (faceDown) {
-            FaceDownBanner()
+        if (safetyEvent != null) {
+            SafetyBanner(safetyEvent.title)
             Spacer(Modifier.height(10.dp))
         }
         connectionBanner(connection)?.let { (message, icon) ->
@@ -173,7 +175,7 @@ fun HomeScreen(
                         value = status.posture,
                         valueColor = when {
                             camera == null -> RiskRed
-                            faceDown -> RiskRed
+                            safetyProblem -> RiskRed
                             else -> MaterialTheme.colorScheme.onSurface
                         }
                     )
@@ -193,23 +195,23 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val safe = camera != null && babyDetected && !faceDown && !zoneProblem
+                        val safe = camera != null && babyDetected && !safetyProblem && !zoneProblem
                         StatusPill(
                             text = when {
                                 camera == null -> "Sin datos"
+                                safetyProblem -> "Revisar ahora"
                                 !babyDetected -> "No detectado"
-                                faceDown -> "Boca abajo"
                                 zoneProblem -> "Revisar zona"
                                 else -> "Segura"
                             },
                             containerColor = when {
                                 safe -> SafeGreen.copy(alpha = 0.16f)
-                                faceDown -> RiskRed.copy(alpha = 0.16f)
+                                safetyProblem -> RiskRed.copy(alpha = 0.16f)
                                 else -> WarningAmber.copy(alpha = 0.16f)
                             },
                             contentColor = when {
                                 safe -> SafeGreen
-                                faceDown -> RiskRed
+                                safetyProblem -> RiskRed
                                 else -> WarningAmber
                             }
                         )
@@ -319,7 +321,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FaceDownBanner() {
+private fun SafetyBanner(title: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -332,7 +334,7 @@ private fun FaceDownBanner() {
             Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(32.dp))
             Column(Modifier.padding(start = 12.dp)) {
                 Text(
-                    text = "Bebé boca abajo",
+                    text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )

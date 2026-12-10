@@ -98,7 +98,7 @@ fun AlertsScreen(
             val pausedText = pausedBanner(pausedUntil)
             if (pausedText != null) {
                 DemoBanner(
-                    text = "$pausedText. La alerta de boca abajo sigue activa.",
+                    text = "$pausedText. Las alertas de seguridad y de desconexión siguen activas.",
                     icon = pausedIcon(),
                     actionLabel = "Reanudar",
                     onAction = onResume
@@ -128,8 +128,8 @@ fun AlertsScreen(
                     Modifier.weight(1f)
                 )
                 StatCard(
-                    "Boca abajo",
-                    alerts.count { it.category == AlertCategory.BocaAbajo }.toString(),
+                    "Seguridad",
+                    alerts.count { it.category.safety }.toString(),
                     RiskRed,
                     Modifier.weight(1f)
                 )

@@ -11,7 +11,7 @@ import org.junit.Test
 class AlertTrackerTest {
 
     private val crying = AlertCondition("El bebé está llorando", "Llanto detectado.", AlertCategory.Llanto)
-    private val faceDown = AlertCondition("Bebé boca abajo", "Revisa la cuna.", AlertCategory.BocaAbajo, bypassPause = true)
+    private val faceDown = AlertCondition("Posición anormal del bebé", "Revisa la cuna.", AlertCategory.PosicionAnormal, bypassPause = true)
     private val disconnected = AlertCondition("Dispositivo de cámara desconectado", "Cámara desconectada.", AlertCategory.Conexion, bypassPause = true)
 
     private fun pausedTracker(until: Long = 900_000L) = AlertTracker().apply { pause(until) }
@@ -45,7 +45,7 @@ class AlertTrackerTest {
     @Test
     fun faceDownDuringPauseIsNotifiedAtOnce() {
         val tracker = pausedTracker()
-        assertNotNull(tracker.raise("boca_abajo", faceDown, 1_000L))
+        assertNotNull(tracker.raise("posicion_anormal", faceDown, 1_000L))
         assertTrue(tracker.resume().isEmpty())
     }
 

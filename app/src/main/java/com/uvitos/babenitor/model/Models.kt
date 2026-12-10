@@ -57,13 +57,20 @@ data class Zone(
     val area: ZoneRect
 )
 
-enum class AlertCategory(val label: String) {
-    BocaAbajo("Boca abajo"),
+/** [safety] alerts use the loud "Seguridad del bebé" channel and are never held back by a pause. */
+enum class AlertCategory(val label: String, val safety: Boolean = false) {
+    PosicionAnormal("Posición anormal", safety = true),
     Llanto("Llanto"),
     Sonido("Sonido fuerte"),
     Zona("Zona"),
     Temperatura("Temperatura"),
-    Conexion("Conexión")
+    Conexion("Conexión");
+
+    companion object {
+        /** Reads a stored name; history saved before HU-13 still says "BocaAbajo". */
+        fun fromStored(name: String): AlertCategory? =
+            if (name == "BocaAbajo") PosicionAnormal else entries.firstOrNull { it.name == name }
+    }
 }
 
 enum class SoundState { Tranquilo, Llanto, SonidoFuerte, NoDisponible }

@@ -35,7 +35,7 @@ data class AlertCondition(
     val title: String,
     val detail: String,
     val category: AlertCategory,
-    /** True for alerts that "pause alerts" must never hold back (face down, devices). */
+    /** True for alerts that "pause alerts" must never hold back (safety, devices). */
     val bypassPause: Boolean = false
 )
 
@@ -73,6 +73,24 @@ fun freshAudioTempStatus(snapshot: Esp32TelemetrySnapshot): AudioTempStatus? =
     }
 
 /**
+ * Safety alerts from the camera's movement events (HU-13 to HU-15). The camera
+ * debounces them, so they count at once, and a pause never holds them back.
+ */
+fun safetyConditions(camera: CameraStatus): Map<String, AlertCondition> {
+    val result = linkedMapOf<String, AlertCondition>()
+    if (camera.abnormalPosture) {
+        result[AlertEngine.KEY_ABNORMAL_POSTURE] = AlertCondition(
+            title = "Posición anormal del bebé",
+            detail = if (camera.faceDown) "La cámara ve al bebé boca abajo. Revisa la cuna."
+            else "La cámara ve al bebé en una posición anormal. Revisa la cuna.",
+            category = AlertCategory.PosicionAnormal,
+            bypassPause = true
+        )
+    }
+    return result
+}
+
+/**
  * Zone alerts for a detected baby at ([x], [y]), before the dwell time (HU-02).
  *
  * Safe zones count as one area: the alert fires when safe zones exist and the
@@ -106,8 +124,8 @@ fun zoneConditions(x: Float, y: Float, zones: List<Zone>): Map<String, AlertCond
  * clears it when it disappears.
  *
  * Zone conditions must hold for [zoneDwellMillis] before they count, so one
- * misplaced detection does not fire an alert. Face down is already debounced by
- * the camera firmware, so it counts at once.
+ * misplaced detection does not fire an alert. Safety events are already debounced
+ * by the camera firmware, so they count at once.
  */
 class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
     private val trueSince = mutableMapOf<String, Long>()
@@ -121,14 +139,7 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
         val seenKeys = mutableSetOf<String>()
 
         val camera = freshCameraStatus(snapshot)
-        if (camera != null && camera.faceDown) {
-            active[KEY_FACE_DOWN] = AlertCondition(
-                title = "Bebé boca abajo",
-                detail = "La cámara detectó al bebé boca abajo. Revisa la cuna.",
-                category = AlertCategory.BocaAbajo,
-                bypassPause = true
-            )
-        }
+        if (camera != null) active += safetyConditions(camera)
 
         if (camera != null && camera.present) {
             zoneConditions(camera.x, camera.y, zones).forEach { (key, condition) ->
@@ -168,7 +179,7 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
     }
 
     companion object {
-        const val KEY_FACE_DOWN = "boca_abajo"
+        const val KEY_ABNORMAL_POSTURE = "posicion_anormal"
         const val KEY_OUTSIDE_SAFE = "zona_fuera_segura"
         const val KEY_RISK_PREFIX = "zona_riesgo_"
         const val KEY_CRYING = "llanto"
