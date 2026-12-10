@@ -15,20 +15,20 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 63 |
+| Cumple | 64 |
 | Parcial | 7 |
-| Falta | 6 |
+| Falta | 5 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 5 |
+| Alta | 4 |
 | Media | 2 |
 | Baja | 12 |
 
@@ -69,7 +69,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | A-01 | Build | Cumple (paso 1) | Media | `git ls-files -s gradlew` → `100644`; `./gradlew` → "Permiso denegado" (126) | `git update-index --chmod=+x gradlew` y commit |
 | A-02 | Spec §2, Acta RF-04 y RF-07 | Cumple | — | `esp32/Esp32Integration.kt:15-18`: placa "Cámara" + placa "Sonido y temperatura", lo que coincide con el hardware real (P1). Pendiente: la spec §2 (en `Babenitor-Doc`) y la descripción de `temperature_c` en `docs/AUDIO_BOARD_API.md` (paso 12) | — |
 | A-03 | Spec §2 `/info` | Cumple | — | `esp32/Esp32Integration.kt:17` `type=audio` corresponde a la placa de sonido y temperatura (P1) | — |
-| A-04 | Spec §2 eventos de movimiento | Falta | Alta | `esp32/Esp32Json.kt:11-22` solo lee `face_down` y `posture`; la spec no nombra los campos de caída ni de movimiento anormal | Acordar los nombres de los campos (P2), luego el parser y sus pruebas |
+| A-04 | Spec §2 eventos de movimiento | Cumple (paso 13) | Alta | `esp32/Esp32Json.kt:11-22` solo lee `face_down` y `posture`; la spec no nombra los campos de caída ni de movimiento anormal | Acordar los nombres de los campos (P2), luego el parser y sus pruebas |
 | A-05 | Spec §2 (`/capture` solo en Zonas), §8 (video fuera de alcance) | Cumple (paso 22) | Alta | `ui/screens/HomeScreen.kt:429` pide `/debug.jpg` cada 600 ms (`ui/components/CameraImage.kt:21,40-52`), con la etiqueta "EN VIVO" (`HomeScreen.kt:440`) | Quitar la imagen de Inicio y dejar el estado en texto (P3). Además baja la carga del ESP32-CAM, que es el riesgo técnico principal |
 | A-06 | HU-01, Spec §2 | Cumple (paso 22) | Media | `ui/screens/ZonesScreen.kt:90` refresca `/capture` cada 600 ms mientras Zonas está abierta | Pedir una sola foto al abrir, con un botón "Actualizar foto" |
 | A-07 | Spec §2 | Cumple (paso 22) | Baja | `ui/components/CameraImage.kt:24` usa `/debug.jpg`, que no está en el contrato | Se va con A-05 |
@@ -416,7 +416,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: comparar con un termómetro (±0,5 °C).
   - Depende: firmware del ESP32 #2. **Riesgo:** el MLX90614 mide la piel sin contacto, y la piel suele estar por debajo de 36,5 °C. Si el firmware no corrige la lectura, habrá falsas alarmas: hay que calibrarlo en la prueba con el termómetro.
 
-- [ ] **Paso 13. Contrato de movimiento de la cámara**
+- [x] **Paso 13. Contrato de movimiento de la cámara** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 70 pruebas, 0 fallos (`Esp32JsonTest` 3 nuevas). `CameraStatus` lleva `abnormalPosture`, `fall` y `abnormalMotion` (falsos si no llegan); `face_down=true` cuenta como `abnormal_posture`. Nuevo `docs/CAMERA_BOARD_API.md` con las rutas `/info`, `/status` y `/capture` y los tres campos. Falta que el firmware los envíe.
   - Objetivo: leer `abnormal_posture`, `fall` y `abnormal_motion` de `/status`; `face_down` cuenta como `abnormal_posture` mientras el firmware no lo envíe.
   - Cierra: A-04.
   - Archivos: `esp32/Esp32Integration.kt` (`CameraStatus`); `esp32/Esp32Json.kt`; nuevo `docs/CAMERA_BOARD_API.md` (rutas y campos de la cámara, con los tres nuevos, aprobados en P2); `app/src/test/.../esp32/Esp32JsonTest.kt`.

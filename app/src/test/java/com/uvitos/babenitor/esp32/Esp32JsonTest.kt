@@ -27,6 +27,32 @@ class Esp32JsonTest {
     }
 
     @Test
+    fun parsesMovementEvents() {
+        val s = Esp32Json.parseCameraStatus(
+            """{"present":true,"face_down":false,"abnormal_posture":true,"fall":true,"abnormal_motion":true,"age_ms":100}"""
+        )
+        assertTrue(s.abnormalPosture)
+        assertTrue(s.fall)
+        assertTrue(s.abnormalMotion)
+    }
+
+    @Test
+    fun missingMovementEventsAreFalse() {
+        val s = Esp32Json.parseCameraStatus("""{"present":true,"face_down":false,"age_ms":100}""")
+        assertFalse(s.abnormalPosture)
+        assertFalse(s.fall)
+        assertFalse(s.abnormalMotion)
+    }
+
+    @Test
+    fun faceDownAloneCountsAsAbnormalPosture() {
+        val s = Esp32Json.parseCameraStatus("""{"present":true,"face_down":true,"age_ms":100}""")
+        assertTrue(s.abnormalPosture)
+        assertFalse(s.fall)
+        assertFalse(s.abnormalMotion)
+    }
+
+    @Test
     fun unknownPostureIsDesconocida() {
         val s = Esp32Json.parseCameraStatus("""{"present":false,"posture":"none","face_down":false}""")
         assertEquals(Posture.Desconocida, s.posture)

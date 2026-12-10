@@ -8,6 +8,7 @@ object Esp32Json {
 
     fun parseCameraStatus(body: String): CameraStatus {
         val j = JSONObject(body)
+        val faceDown = j.optBoolean("face_down", false)
         return CameraStatus(
             present = j.optBoolean("present", false),
             x = j.optDouble("x", 0.0).toFloat().coerceIn(0f, 1f),
@@ -15,10 +16,14 @@ object Esp32Json {
             confidence = j.optDouble("confidence", 0.0).toFloat(),
             posture = Posture.fromWire(j.optString("posture", "none")),
             postureConfidence = j.optDouble("posture_conf", 0.0).toFloat(),
-            faceDown = j.optBoolean("face_down", false),
+            faceDown = faceDown,
             nearEdge = j.optBoolean("near_edge", false),
             outsideCrib = j.optBoolean("outside_crib", false),
-            ageMillis = j.optLong("age_ms", 0L)
+            ageMillis = j.optLong("age_ms", 0L),
+            // Older firmware only sends face_down, which is an abnormal posture too.
+            abnormalPosture = j.optBoolean("abnormal_posture", false) || faceDown,
+            fall = j.optBoolean("fall", false),
+            abnormalMotion = j.optBoolean("abnormal_motion", false)
         )
     }
 

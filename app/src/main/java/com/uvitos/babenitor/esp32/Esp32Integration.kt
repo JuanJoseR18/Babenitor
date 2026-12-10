@@ -57,7 +57,13 @@ data class CameraStatus(
     val nearEdge: Boolean,
     val outsideCrib: Boolean,
     /** How old the board's own result was when it answered. */
-    val ageMillis: Long
+    val ageMillis: Long,
+    /** Unnatural posture event (HU-13). Face down also counts as one. */
+    val abnormalPosture: Boolean = false,
+    /** Fall event (HU-14). */
+    val fall: Boolean = false,
+    /** Sudden, repetitive and sustained movement event (HU-15). */
+    val abnormalMotion: Boolean = false
 )
 
 /** Parsed `/status` of the audio/temperature board (API agreed in task.md). */
