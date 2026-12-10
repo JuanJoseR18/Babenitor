@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Opening the app (re)starts monitoring, also after "Detener" in the notification.
+        // Opening the app (re)starts monitoring if Android stopped the service.
         MonitorService.start(this)
     }
 }

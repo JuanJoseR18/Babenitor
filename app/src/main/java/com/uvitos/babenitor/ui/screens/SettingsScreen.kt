@@ -44,13 +44,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     darkTheme: Boolean,
-    notificationsEnabled: Boolean,
     notificationPermissionGranted: Boolean,
     telemetry: Esp32TelemetrySnapshot,
     nowMillis: Long,
     onBack: () -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
-    onNotificationsChange: (Boolean) -> Unit,
     manualHost: (Esp32Device) -> String?,
     onManualHostChange: (Esp32Device, String?) -> Unit,
     onProbe: suspend (String) -> Result<DeviceInfo>
@@ -94,12 +92,13 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SectionTitle("Notificaciones")
             SectionCard {
-                SwitchRow(
-                    title = "Notificar alertas",
-                    subtitle = "Zonas, sonido y desconexión. La alerta de bebé boca abajo " +
-                        "se notifica siempre, aunque apagues esta opción o pauses las alertas.",
-                    checked = notificationsEnabled,
-                    onCheckedChange = onNotificationsChange
+                Text(
+                    text = "Babenitor te avisa de todas las alertas mientras vigila. Para descansar un " +
+                        "rato puedes pausarlas desde Alertas; la pausa termina sola, y la desconexión " +
+                        "y la alerta de bebé boca abajo llegan siempre.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(18.dp)
                 )
                 if (!notificationPermissionGranted) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

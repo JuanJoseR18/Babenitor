@@ -2,7 +2,6 @@ package com.uvitos.babenitor.alerts
 
 import com.uvitos.babenitor.*
 import com.uvitos.babenitor.model.*
-import com.uvitos.babenitor.service.*
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -97,7 +96,6 @@ class AlertNotifier(context: Context) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(openAppIntent())
-            .addAction(0, "Detener", stopIntent())
             .build()
 
     fun updateMonitoring(text: String) {
@@ -111,12 +109,6 @@ class AlertNotifier(context: Context) {
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         context, 0,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
-
-    private fun stopIntent(): PendingIntent = PendingIntent.getService(
-        context, 1,
-        Intent(context, MonitorService::class.java).setAction(MonitorService.ACTION_STOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 

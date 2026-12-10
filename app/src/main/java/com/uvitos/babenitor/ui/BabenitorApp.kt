@@ -62,7 +62,6 @@ fun BabenitorApp() {
     val zones by repo.zones.collectAsStateWithLifecycle()
     val alerts by repo.alerts.collectAsStateWithLifecycle()
     val pausedUntilMillis by repo.pausedUntil.collectAsStateWithLifecycle()
-    val notificationsSwitch by repo.notificationsEnabled.collectAsStateWithLifecycle()
     var listening by remember { mutableStateOf(false) }
 
     // Re-check the Android permission whenever the app comes back to the foreground.
@@ -71,9 +70,7 @@ fun BabenitorApp() {
         permissionCheck++
         onPauseOrDispose { }
     }
-    val notificationsEnabled = remember(notificationsSwitch, permissionCheck) {
-        notificationsSwitch && repo.canPostNotifications()
-    }
+    val notificationPermissionGranted = remember(permissionCheck) { repo.canPostNotifications() }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -147,7 +144,7 @@ fun BabenitorApp() {
                         zones = zones,
                         pausedUntil = pausedLabel,
                         listening = listening,
-                        notificationsEnabled = notificationsEnabled,
+                        notificationPermissionGranted = notificationPermissionGranted,
                         lastAlert = visibleAlerts.maxByOrNull { it.occurredAtMillis },
                         onListenClick = { toggleListening() },
                         onOpenAlerts = { currentTab = AppTab.Alertas },
@@ -181,13 +178,11 @@ fun BabenitorApp() {
 
                     AppTab.Ajustes -> SettingsScreen(
                         darkTheme = darkTheme,
-                        notificationsEnabled = notificationsSwitch,
-                        notificationPermissionGranted = notificationsEnabled || repo.canPostNotifications(),
+                        notificationPermissionGranted = notificationPermissionGranted,
                         telemetry = telemetry,
                         nowMillis = nowMillis,
                         onBack = { currentTab = AppTab.Inicio },
                         onDarkThemeChange = { repo.setDarkTheme(it) },
-                        onNotificationsChange = { repo.setNotificationsEnabled(it) },
                         manualHost = { repo.manualHost(it) },
                         onManualHostChange = { device, host ->
                             repo.setManualHost(device, host)

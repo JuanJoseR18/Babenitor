@@ -6,17 +6,13 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Small SharedPreferences store: zones, alert history, manual IPs and switches. */
+/** Small SharedPreferences store: zones, alert history, manual IPs and the theme. */
 class AppPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("babenitor", Context.MODE_PRIVATE)
 
     var darkTheme: Boolean
         get() = prefs.getBoolean(KEY_DARK, false)
         set(value) = prefs.edit().putBoolean(KEY_DARK, value).apply()
-
-    var notificationsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_NOTIFICATIONS, true)
-        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS, value).apply()
 
     fun manualHost(device: Esp32Device): String? =
         prefs.getString(KEY_HOST_PREFIX + device.name, null)?.takeIf { it.isNotBlank() }
@@ -94,7 +90,6 @@ class AppPreferences(context: Context) {
 
     private companion object {
         const val KEY_DARK = "dark_theme"
-        const val KEY_NOTIFICATIONS = "notifications_enabled"
         const val KEY_HOST_PREFIX = "manual_host_"
         const val KEY_ZONES = "zones"
         const val KEY_ALERTS = "alerts"

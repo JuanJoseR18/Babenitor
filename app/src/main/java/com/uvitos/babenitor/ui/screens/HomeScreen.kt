@@ -53,7 +53,7 @@ fun HomeScreen(
     zones: List<Zone>,
     pausedUntil: String?,
     listening: Boolean,
-    notificationsEnabled: Boolean,
+    notificationPermissionGranted: Boolean,
     lastAlert: AlertItem?,
     onListenClick: () -> Unit,
     onOpenAlerts: () -> Unit,
@@ -172,7 +172,7 @@ fun HomeScreen(
             DemoBanner(text = it, icon = pausedIcon())
             Spacer(Modifier.height(10.dp))
         }
-        if (!notificationsEnabled) {
+        if (!notificationPermissionGranted) {
             DemoBanner(
                 text = "Las notificaciones están desactivadas: no recibirás alertas.",
                 containerColor = WarningAmber.copy(alpha = 0.14f),

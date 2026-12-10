@@ -48,9 +48,6 @@ object MonitorRepository {
     private val _pausedUntil = MutableStateFlow<Long?>(null)
     val pausedUntil: StateFlow<Long?> = _pausedUntil.asStateFlow()
 
-    private val _notificationsEnabled = MutableStateFlow(true)
-    val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled.asStateFlow()
-
     private val _darkTheme = MutableStateFlow(false)
     val darkTheme: StateFlow<Boolean> = _darkTheme.asStateFlow()
 
@@ -74,7 +71,6 @@ object MonitorRepository {
 
         _zones.value = prefs.loadZones()
         _alerts.value = prefs.loadAlerts()
-        _notificationsEnabled.value = prefs.notificationsEnabled
         _darkTheme.value = prefs.darkTheme
 
         scope.launch { bridge.telemetry.collect { onSnapshot(it) } }
@@ -140,8 +136,8 @@ object MonitorRepository {
         )
         _alerts.value = listOf(alert) + _alerts.value
         prefs.saveAlerts(_alerts.value)
-        // Face down is always notified, even with alert notifications switched off.
-        if (_notificationsEnabled.value || category == AlertCategory.BocaAbajo) notifier.postAlert(alert)
+        // There is no switch to silence alerts: only a timed pause, handled by the tracker.
+        notifier.postAlert(alert)
     }
 
     /** Ends the pause and notifies only the held events that are still active. */
@@ -185,11 +181,6 @@ object MonitorRepository {
         _zones.value = zones
         prefs.saveZones(zones)
         scope.launch { bridge.publishZones(zones) }
-    }
-
-    fun setNotificationsEnabled(enabled: Boolean) {
-        _notificationsEnabled.value = enabled
-        prefs.notificationsEnabled = enabled
     }
 
     fun setDarkTheme(enabled: Boolean) {

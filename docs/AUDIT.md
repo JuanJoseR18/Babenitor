@@ -15,20 +15,20 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 52 |
+| Cumple | 54 |
 | Parcial | 12 |
 | Falta | 9 |
-| Incorrecto | 6 |
+| Incorrecto | 4 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 8 |
+| Alta | 6 |
 | Media | 6 |
 | Baja | 16 |
 
@@ -93,8 +93,8 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | A-21 | HU-07 CA-2 bloqueado o app cerrada | Cumple | — | Servicio en primer plano (`service/MonitorService.kt:37-68`), canales `IMPORTANCE_HIGH` (`AlertNotifier.kt:163-183`). Falta probarlo en el teléfono | — |
 | A-22 | HU-07 CA-3 abrir el detalle | Falta | Media | `AlertNotifier.kt:244-248` abre `MainActivity` sin el id de la alerta y con el mismo `requestCode` (0) para todas; la app abre en Inicio (`ui/BabenitorApp.kt:58`) | Pasar el id en el intent, usar un `requestCode` por alerta y abrir Alertas con el detalle |
 | A-23 | HU-07 CA-4 notificaciones desactivadas | Cumple | — | `HomeScreen.kt:194-203` (texto exacto + "Activar"), `ui/screens/SettingsScreen.kt:104-126` ("Permitir"), permiso pedido en `MainActivity.kt:237-239` | — |
-| A-24 | HU-07, HU-10, HU-12 (no hay pausa indefinida) | Incorrecto | Alta | `data/MonitorRepository.kt:176` y `SettingsScreen.kt:97-103`: el interruptor "Notificar alertas" apaga sin límite de tiempo todas las notificaciones salvo boca abajo, incluida la desconexión | Pregunta P4. Recomendación: quitar el interruptor; el permiso de Android ya cubre el caso |
-| A-25 | HU-10, HU-12 | Incorrecto | Alta | `AlertNotifier.kt:233` acción "Detener" → `MonitorService.kt:38-43` apaga toda la vigilancia hasta que se vuelva a abrir la app, sin aviso | Pregunta P4 |
+| A-24 | HU-07, HU-10, HU-12 (no hay pausa indefinida) | Cumple (paso 6) | Alta | `data/MonitorRepository.kt:176` y `SettingsScreen.kt:97-103`: el interruptor "Notificar alertas" apaga sin límite de tiempo todas las notificaciones salvo boca abajo, incluida la desconexión | Pregunta P4. Recomendación: quitar el interruptor; el permiso de Android ya cubre el caso |
+| A-25 | HU-10, HU-12 | Cumple (paso 6) | Alta | `AlertNotifier.kt:233` acción "Detener" → `MonitorService.kt:38-43` apaga toda la vigilancia hasta que se vuelva a abrir la app, sin aviso | Pregunta P4 |
 | A-26 | HU-07 | Parcial | Baja | `AlertNotifier.kt:176` `setBypassDnd(true)` no tiene efecto sin el acceso a "No molestar" | No contar con eso; documentarlo en la prueba manual |
 
 ### 2.4 HU-01 Configurar zonas (Must)
@@ -353,7 +353,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba unitaria: lectura bajo el tope → bytes completos; sobre el tope → error.
   - Depende: nada.
 
-- [ ] **Paso 6. Quitar el apagado indefinido de las alertas**
+- [x] **Paso 6. Quitar el apagado indefinido de las alertas** — hecho: `./gradlew testDebugUnitTest assembleDebug lint` → BUILD SUCCESSFUL, 48 pruebas, 0 fallos, lint sin errores. La notificación permanente ya no tiene "Detener" y el servicio ya no atiende esa orden; Ajustes cambia el interruptor por un texto que explica la pausa con tiempo. Inicio y Ajustes avisan solo cuando Android tiene bloqueado el permiso. El valor guardado `notifications_enabled` de instalaciones viejas queda en el almacenamiento y se ignora. Pendiente la prueba manual.
   - Objetivo: no hay forma de dejar al bebé sin vigilancia sin límite de tiempo (aprobado en P4).
   - Cierra: A-24, A-25.
   - Archivos: `alerts/AlertNotifier.kt` (quitar la acción "Detener"); `service/MonitorService.kt` (quitar `ACTION_STOP`); `ui/screens/SettingsScreen.kt` y `ui/BabenitorApp.kt` (quitar el interruptor); `data/MonitorRepository.kt` y `data/AppPreferences.kt` (quitar `notificationsEnabled`).
