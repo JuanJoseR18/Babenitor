@@ -43,13 +43,11 @@ import com.uvitos.babenitor.ui.theme.AccentIndigo
 import com.uvitos.babenitor.ui.theme.RiskRed
 import com.uvitos.babenitor.ui.theme.SafeGreen
 import com.uvitos.babenitor.ui.theme.WarningAmber
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
     connection: ConnectionState,
     telemetry: Esp32TelemetrySnapshot,
-    nowMillis: Long,
     zones: List<Zone>,
     pausedUntil: String?,
     listening: Boolean,
@@ -62,8 +60,6 @@ fun HomeScreen(
 ) {
     val scrollState = rememberScrollState()
     val offline = connection == ConnectionState.Offline
-    val stale = !connection.dataFresh
-    val cameraAvailable = connection.cameraAvailable
     val audioAvailable = connection.liveAudioAvailable
 
     val camera = freshCameraStatus(telemetry)
@@ -72,31 +68,10 @@ fun HomeScreen(
     val faceDown = camera?.faceDown == true
     val soundState = audioTemp?.soundState ?: SoundState.NoDisponible
     val soundAvailable = audioTemp != null && soundState != SoundState.NoDisponible
-    val zoneHere = camera?.takeIf { it.present }?.let { c -> zones.firstOrNull { it.area.contains(c.x, c.y) } }
     val zoneProblem = camera?.takeIf { it.present }
         ?.let { zoneConditions(it.x, it.y, zones).isNotEmpty() } == true
 
-    val locationValue = when {
-        camera == null -> "Sin datos recientes"
-        !babyDetected -> "No detectado"
-        zoneHere != null -> "En ${zoneHere.name}"
-        else -> "En la habitación"
-    } + if (camera?.nearEdge == true && babyDetected) " · cerca del borde" else ""
-    val postureValue = when {
-        camera == null -> "Sin datos recientes"
-        !babyDetected -> "—"
-        else -> camera.posture.label
-    }
-    val temperatureValue = audioTemp?.temperatureCelsius
-        ?.let { String.format(Locale.forLanguageTag("es-CO"), "%.1f °C", it) }
-        ?: "Temperatura no disponible"
-    val soundValue = when {
-        !soundAvailable -> "Audio no disponible"
-        soundState == SoundState.Llanto -> "Llanto"
-        soundState == SoundState.SonidoFuerte -> "Sonido fuerte"
-        else -> "Tranquilo"
-    }
-    val lastSeen = maxOf(telemetry.camera.link.lastSeenAtMillis, telemetry.audioTemp.link.lastSeenAtMillis)
+    val status = homeStatus(telemetry, zones)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -104,18 +79,12 @@ fun HomeScreen(
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "Buenas noches",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Habitación del bebé",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "Habitación del bebé",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
+            )
             Button(
                 onClick = onOpenSettings,
                 modifier = Modifier.size(44.dp),
@@ -186,30 +155,22 @@ fun HomeScreen(
         if (!offline) {
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Estado actual",
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f)
-                        )
-                        StatusPill(
-                            text = "Cuna · Habitación",
-                            containerColor = AccentBlue.copy(alpha = 0.16f),
-                            contentColor = AccentIndigo
-                        )
-                    }
+                    Text(
+                        text = "Estado actual",
+                        style = MaterialTheme.typography.titleLarge
+                    )
                     Spacer(Modifier.height(12.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     InfoRow(
                         icon = Icons.Default.Place,
                         label = "Ubicación",
-                        value = locationValue,
-                        valueColor = if (!cameraAvailable || stale) RiskRed else MaterialTheme.colorScheme.onSurface
+                        value = status.location,
+                        valueColor = if (camera == null) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     InfoRow(
                         icon = Icons.Default.Person,
                         label = "Posición",
-                        value = postureValue,
+                        value = status.posture,
                         valueColor = when {
                             camera == null -> RiskRed
                             faceDown -> RiskRed
@@ -219,13 +180,13 @@ fun HomeScreen(
                     InfoRow(
                         icon = Icons.Default.Info,
                         label = "Temperatura",
-                        value = temperatureValue,
+                        value = status.temperature,
                         valueColor = if (audioTemp?.temperatureCelsius == null) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     InfoRow(
                         icon = Icons.Default.VolumeUp,
                         label = "Sonido",
-                        value = soundValue,
+                        value = status.sound,
                         valueColor = if (!soundAvailable) RiskRed else MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
@@ -294,13 +255,8 @@ fun HomeScreen(
                         }
                     }
 
-                    val updateLabel = when {
-                        lastSeen == 0L -> "Todavía no se recibieron datos"
-                        stale -> "Último dato recibido hace más de 30 s"
-                        else -> "Actualizado hace ${((nowMillis - lastSeen) / 1000L).coerceAtLeast(0L)} s"
-                    }
                     Text(
-                        text = updateLabel,
+                        text = status.lastUpdate,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp),

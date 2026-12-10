@@ -15,22 +15,22 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 54 |
-| Parcial | 12 |
+| Cumple | 57 |
+| Parcial | 10 |
 | Falta | 9 |
-| Incorrecto | 4 |
+| Incorrecto | 3 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
 | Alta | 6 |
-| Media | 6 |
-| Baja | 16 |
+| Media | 5 |
+| Baja | 14 |
 
 **Las 3 cosas más graves:**
 
@@ -79,11 +79,11 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
 | A-10 | HU-08 CA-1 zona, temperatura, sonido | Cumple | — | `ui/screens/HomeScreen.kt:98-117`: "Tranquilo", "Llanto", "Sonido fuerte"; zona por nombre | — |
-| A-11 | HU-08 CA-1 hora de la última actualización | Parcial | Baja | `HomeScreen.kt:323-327` muestra "Actualizado hace X s", no la hora | Mostrar la hora (`formatClockTime`) |
+| A-11 | HU-08 CA-1 hora de la última actualización | Cumple (paso 7) | Baja | `HomeScreen.kt:323-327` muestra "Actualizado hace X s", no la hora | Mostrar la hora (`formatClockTime`) |
 | A-12 | HU-08 CA-2 actualización continua | Cumple | — | `ui/BabenitorApp.kt:61` observa la telemetría; `service/MonitorService.kt` mantiene la consulta. Falta la prueba manual de 30 min | — |
 | A-13 | HU-08 CA-3 "No detectado" | Cumple | — | `HomeScreen.kt:100` | — |
-| A-14 | HU-08 CA-4 "Sin datos recientes" + hora del último dato | Parcial | Media | `HomeScreen.kt:99` dice "Sin datos recientes" sin hora; `:325` dice "hace más de 30 s"; con el sensor desconectado, `:109-111` dice "Temperatura no disponible" en vez de "Sin datos recientes". La lógica vive en el Composable y no tiene pruebas (la matriz §10 pide pruebas de "datos viejos" y "No detectado") | Sacar el texto de estado a una función pura y probarla; mostrar "Sin datos recientes" + hora por dispositivo |
-| A-15 | RNF-06, textos | Incorrecto | Baja | `HomeScreen.kt:128` "Buenas noches" a cualquier hora; `:222` "Cuna · Habitación" fijo | Saludo según la hora, o quitarlo; quitar la etiqueta fija |
+| A-14 | HU-08 CA-4 "Sin datos recientes" + hora del último dato | Cumple (paso 7) | Media | `HomeScreen.kt:99` dice "Sin datos recientes" sin hora; `:325` dice "hace más de 30 s"; con el sensor desconectado, `:109-111` dice "Temperatura no disponible" en vez de "Sin datos recientes". La lógica vive en el Composable y no tiene pruebas (la matriz §10 pide pruebas de "datos viejos" y "No detectado") | Sacar el texto de estado a una función pura y probarla; mostrar "Sin datos recientes" + hora por dispositivo |
+| A-15 | RNF-06, textos | Cumple (paso 7) | Baja | `HomeScreen.kt:128` "Buenas noches" a cualquier hora; `:222` "Cuna · Habitación" fijo | Saludo según la hora, o quitarlo; quitar la etiqueta fija |
 
 ### 2.3 HU-07 Notificaciones (Must)
 
@@ -363,7 +363,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
 
 ### Bloque C — Historias Must (orden del backlog)
 
-- [ ] **Paso 7. HU-08: estado de Inicio con "Sin datos recientes" y hora**
+- [x] **Paso 7. HU-08: estado de Inicio con "Sin datos recientes" y hora** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 54 pruebas, 0 fallos (`HomeStatusTest` 6 nuevas). `homeStatus` usa la misma regla de frescura que el motor (`freshCameraStatus` y `freshAudioTempStatus`), así que Inicio nunca muestra un dato que las alertas ignoran. La hora del último dato es la hora en que la placa tomó la lectura (llegada menos `age_ms`), no la de la respuesta. Formato: "Sin datos recientes (último dato: [hora])" en cada fila de esa placa, y "Última actualización: [hora]" al pie de la tarjeta; si una placa nunca respondió, solo "Sin datos recientes". El título pasa a "Habitación del bebé". Pendiente la prueba manual.
   - Objetivo: Inicio muestra la hora de la última actualización y, por dispositivo, "Sin datos recientes" + la hora del último dato.
   - Cierra: A-11, A-14, A-15.
   - Archivos: nuevo `ui/screens/HomeStatus.kt` (función pura que arma los textos de ubicación, temperatura y sonido); `ui/screens/HomeScreen.kt` la usa; se quitan "Buenas noches" y "Cuna · Habitación" fijos; nuevo `app/src/test/.../ui/screens/HomeStatusTest.kt`.

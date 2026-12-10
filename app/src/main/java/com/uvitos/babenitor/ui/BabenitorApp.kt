@@ -140,7 +140,6 @@ fun BabenitorApp() {
                     AppTab.Inicio -> HomeScreen(
                         connection = connection,
                         telemetry = telemetry,
-                        nowMillis = nowMillis,
                         zones = zones,
                         pausedUntil = pausedLabel,
                         listening = listening,
