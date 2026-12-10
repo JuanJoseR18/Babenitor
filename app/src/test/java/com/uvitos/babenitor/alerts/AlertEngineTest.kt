@@ -88,6 +88,23 @@ class AlertEngineTest {
     }
 
     @Test
+    fun fallCountsAtOnceAndBypassesPause() {
+        val condition = AlertEngine().evaluate(snapshot(camera(fall = true)), emptyList(), 0L)
+            .getValue(AlertEngine.KEY_FALL)
+        assertEquals("Posible caída del bebé", condition.title)
+        assertEquals(AlertCategory.Caida, condition.category)
+        assertTrue(condition.bypassPause)
+    }
+
+    @Test
+    fun fallIgnoredWithoutEventOrWithOldData() {
+        val engine = AlertEngine()
+        assertNull(engine.evaluate(snapshot(camera()), emptyList(), 0L)[AlertEngine.KEY_FALL])
+        assertNull(engine.evaluate(snapshot(camera(fall = true, ageMillis = 31_000)), emptyList(), 0L)[AlertEngine.KEY_FALL])
+        assertNull(engine.evaluate(snapshot(camera(fall = true, connected = false)), emptyList(), 0L)[AlertEngine.KEY_FALL])
+    }
+
+    @Test
     fun leavingSafeZoneNeedsDwellTime() {
         val engine = AlertEngine(zoneDwellMillis = 3_000)
         val outside = snapshot(camera(x = 0.9f, y = 0.9f))

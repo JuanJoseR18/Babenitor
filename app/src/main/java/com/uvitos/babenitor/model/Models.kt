@@ -60,6 +60,7 @@ data class Zone(
 /** [safety] alerts use the loud "Seguridad del bebé" channel and are never held back by a pause. */
 enum class AlertCategory(val label: String, val safety: Boolean = false) {
     PosicionAnormal("Posición anormal", safety = true),
+    Caida("Caída", safety = true),
     Llanto("Llanto"),
     Sonido("Sonido fuerte"),
     Zona("Zona"),

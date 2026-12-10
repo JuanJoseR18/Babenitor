@@ -77,7 +77,16 @@ fun freshAudioTempStatus(snapshot: Esp32TelemetrySnapshot): AudioTempStatus? =
  * debounces them, so they count at once, and a pause never holds them back.
  */
 fun safetyConditions(camera: CameraStatus): Map<String, AlertCondition> {
+    // Most urgent first: Inicio shows the first one.
     val result = linkedMapOf<String, AlertCondition>()
+    if (camera.fall) {
+        result[AlertEngine.KEY_FALL] = AlertCondition(
+            title = "Posible caída del bebé",
+            detail = "La cámara detectó una posible caída. Revisa al bebé ahora.",
+            category = AlertCategory.Caida,
+            bypassPause = true
+        )
+    }
     if (camera.abnormalPosture) {
         result[AlertEngine.KEY_ABNORMAL_POSTURE] = AlertCondition(
             title = "Posición anormal del bebé",
@@ -180,6 +189,7 @@ class AlertEngine(private val zoneDwellMillis: Long = 3_000L) {
 
     companion object {
         const val KEY_ABNORMAL_POSTURE = "posicion_anormal"
+        const val KEY_FALL = "caida"
         const val KEY_OUTSIDE_SAFE = "zona_fuera_segura"
         const val KEY_RISK_PREFIX = "zona_riesgo_"
         const val KEY_CRYING = "llanto"

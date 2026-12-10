@@ -170,6 +170,7 @@ fun DemoBanner(
 
 fun alertIcon(category: AlertCategory): ImageVector = when (category) {
     AlertCategory.PosicionAnormal -> Icons.Default.Warning
+    AlertCategory.Caida -> Icons.Default.Warning
     AlertCategory.Llanto -> Icons.Default.Notifications
     AlertCategory.Sonido -> Icons.Default.VolumeUp
     AlertCategory.Zona -> Icons.Default.Place
@@ -179,6 +180,7 @@ fun alertIcon(category: AlertCategory): ImageVector = when (category) {
 
 fun alertColor(category: AlertCategory): Color = when (category) {
     AlertCategory.PosicionAnormal -> RiskRed
+    AlertCategory.Caida -> RiskRed
     AlertCategory.Llanto -> AccentBlue
     AlertCategory.Sonido -> WarningAmber
     AlertCategory.Zona -> AccentIndigo

@@ -15,20 +15,20 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11, A-61 por el paso 12, A-04 por el paso 13, A-70 y A-74 por el paso 14, A-71 por el paso 15; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 65 |
+| Cumple | 66 |
 | Parcial | 6 |
-| Falta | 5 |
+| Falta | 4 |
 | Incorrecto | 3 |
 | Sobra | 3 |
 
 | Severidad (sin contar las filas que Cumplen) | Cantidad |
 | -------------------------------------------- | -------: |
 | Bloqueante | 0 |
-| Alta | 3 |
+| Alta | 2 |
 | Media | 2 |
 | Baja | 12 |
 
@@ -142,7 +142,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | ID | Ref. | Estado | Severidad | Evidencia | Qué hay que cambiar |
 | -- | ---- | ------ | --------- | --------- | ------------------- |
 | A-70 | HU-13 CA-1 | Cumple (paso 14) | Alta | `AlertEngine.kt:74-81` alerta solo con `face_down`, con el título "Bebé boca abajo"; categoría `BocaAbajo` (`Models.kt:60`), canal y banner "Bebé boca abajo" (`AlertNotifier.kt:163`, `HomeScreen.kt:403`) | Evento de postura anormal (P2) → "Posición anormal del bebé". La categoría y el canal pasan a ser de seguridad |
-| A-71 | HU-14 CA-1 | Falta | Alta | No hay campo, regla ni texto | Regla + "Posible caída del bebé" + pruebas. Pendiente de probar con el dispositivo |
+| A-71 | HU-14 CA-1 | Cumple (paso 15) | Alta | No hay campo, regla ni texto | Regla + "Posible caída del bebé" + pruebas. Pendiente de probar con el dispositivo |
 | A-72 | HU-15 CA-1 | Falta | Alta | No hay campo, regla ni texto | Regla + "Movimiento anormal del bebé: revísalo" (sin "convulsión") + pruebas. Pendiente de probar con el dispositivo |
 | A-73 | HU-13 CA-3 sin datos de cámara | Cumple | — | `freshCameraStatus` (`AlertEngine.kt:43-46`); prueba `AlertEngineTest.kt:45-50` | — |
 | A-74 | Spec §4 (alertas de seguridad durante la pausa) | Cumple (paso 14) | — | Boca abajo salta la pausa (`AlertEngine.kt:79`, `MonitorRepository.kt:149`). Falta extenderlo a caída y movimiento y que el PO lo confirme (P6) | — |
@@ -433,7 +433,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: 10 pruebas con el muñeco (≥ 8).
   - Depende: paso 13; firmware para la prueba manual.
 
-- [ ] **Paso 15. HU-14: caída**
+- [x] **Paso 15. HU-14: caída** — hecho: `./gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL, 76 pruebas, 0 fallos (`AlertEngineTest` 2 nuevas). `fall` → "Posible caída del bebé" (categoría `Caida`, de seguridad: canal "Seguridad del bebé" y salta la pausa). Es la primera de `safetyConditions`, así que el aviso rojo de Inicio la muestra antes que las otras. Pendiente de probar con el dispositivo.
   - Objetivo: alerta "Posible caída del bebé" con el evento `fall`.
   - Cierra: A-71.
   - Archivos: `alerts/AlertEngine.kt`, `model/Models.kt` (categoría `Caida`), `ui/components/Components.kt`, `app/src/test/.../alerts/AlertEngineTest.kt`.
