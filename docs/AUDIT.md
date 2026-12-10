@@ -35,7 +35,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 **Las 3 cosas más graves:**
 
 1. *(Corregido en el paso 2.)* **La pausa silencia la desconexión y notifica eventos viejos** (A-85, A-105): si un dispositivo se cae durante la pausa, el aviso se retiene hasta reanudar, y al reanudar llegan alertas de eventos que ya terminaron, con la hora de la reanudación.
-2. **Faltan 3 alertas Must y una cuarta está a medias** (A-61, A-70, A-71, A-72): no hay alerta de temperatura, caída ni movimiento anormal. "Posición anormal" solo existe como "Bebé boca abajo".
+2. *(Corregido en los pasos 12 a 16.)* **Faltan 3 alertas Must y una cuarta está a medias** (A-61, A-70, A-71, A-72): no hay alerta de temperatura, caída ni movimiento anormal. "Posición anormal" solo existe como "Bebé boca abajo".
 3. *(Corregido en el paso 10.)* **Con dos o más zonas seguras la alarma de zona es falsa todo el tiempo** (A-41): el motor alerta "salió" por cada zona segura en la que el bebé no está, aunque esté dentro de otra. Además, los textos de zona no son los obligatorios.
 
 **Pistas iniciales:**
