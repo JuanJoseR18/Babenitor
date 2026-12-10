@@ -25,6 +25,25 @@ class AlertEngineTest {
         )
     )
 
+    private fun audio(
+        sound: SoundState = SoundState.Tranquilo,
+        temperature: Float? = 36.8f,
+        ageMillis: Long = 100L,
+        connected: Boolean = true
+    ) = AudioTempTelemetry(
+        link = DeviceLink(host = "10.0.0.3", everSeen = true, connected = connected, lastSeenAtMillis = 1L),
+        status = AudioTempStatus(temperature, null, null, sound, ageMillis)
+    )
+
+    /** What the engine raises for one `/status` body of the audio board, with no camera. */
+    private fun alertsForAudioBody(body: String): Map<String, AlertCondition> {
+        val status = Esp32Json.parseAudioTempStatus(body)
+        val link = DeviceLink(host = "10.0.0.3", everSeen = true, connected = true, lastSeenAtMillis = 1L)
+        return AlertEngine().evaluate(
+            snapshot(camera(present = false), AudioTempTelemetry(link, status)), emptyList(), 0L
+        )
+    }
+
     private fun snapshot(cam: CameraTelemetry = camera(), audio: AudioTempTelemetry = AudioTempTelemetry()) =
         Esp32TelemetrySnapshot(camera = cam, audioTemp = audio, receivedAtMillis = 1L)
 
@@ -145,6 +164,44 @@ class AlertEngineTest {
         )
         val result = AlertEngine().evaluate(snapshot(audio = audio), emptyList(), 0L)
         assertEquals(setOf(AlertEngine.KEY_CRYING), result.keys)
+    }
+
+    @Test
+    fun soundStateFromTheBoardMapsToItsAlert() {
+        val crying = alertsForAudioBody("""{"sound_state":"crying","age_ms":200}""")
+        assertEquals(setOf(AlertEngine.KEY_CRYING), crying.keys)
+        assertEquals("El bebé está llorando", crying.getValue(AlertEngine.KEY_CRYING).title)
+        assertEquals(AlertCategory.Llanto, crying.getValue(AlertEngine.KEY_CRYING).category)
+
+        val loud = alertsForAudioBody("""{"sound_state":"loud","age_ms":200}""")
+        assertEquals(setOf(AlertEngine.KEY_LOUD), loud.keys)
+        assertEquals("Sonido fuerte en la habitación", loud.getValue(AlertEngine.KEY_LOUD).title)
+        assertEquals(AlertCategory.Sonido, loud.getValue(AlertEngine.KEY_LOUD).category)
+    }
+
+    @Test
+    fun quietOrUnknownSoundGivesNoAlert() {
+        assertTrue(alertsForAudioBody("""{"sound_state":"quiet","age_ms":200}""").isEmpty())
+        assertTrue(alertsForAudioBody("""{"sound_state":"whatever","age_ms":200}""").isEmpty())
+        assertTrue(alertsForAudioBody("""{"age_ms":200}""").isEmpty())
+    }
+
+    @Test
+    fun oldOrDisconnectedAudioGivesNoSoundAlert() {
+        val engine = AlertEngine()
+        val noBaby = camera(present = false)
+        assertTrue(engine.evaluate(snapshot(noBaby, audio(SoundState.Llanto, ageMillis = 31_000L)), emptyList(), 0L).isEmpty())
+        assertTrue(engine.evaluate(snapshot(noBaby, audio(SoundState.SonidoFuerte, ageMillis = 31_000L)), emptyList(), 0L).isEmpty())
+        assertTrue(engine.evaluate(snapshot(noBaby, audio(SoundState.Llanto, connected = false)), emptyList(), 0L).isEmpty())
+    }
+
+    @Test
+    fun cryingAndLoudSoundAreDifferentEvents() {
+        val engine = AlertEngine()
+        val noBaby = camera(present = false)
+        val crying = engine.evaluate(snapshot(noBaby, audio(SoundState.Llanto)), emptyList(), 0L)
+        val loud = engine.evaluate(snapshot(noBaby, audio(SoundState.SonidoFuerte)), emptyList(), 1_000L)
+        assertTrue(crying.keys.intersect(loud.keys).isEmpty())
     }
 
     @Test

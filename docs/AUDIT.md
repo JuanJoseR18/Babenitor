@@ -15,12 +15,12 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 - *(Cerrado en el paso 1.)* `./gradlew testDebugUnitTest assembleDebug` → **falla antes de empezar**: `./gradlew: Permiso denegado` (código 126). `gradlew` está en git sin permiso de ejecución (modo `100644`). Ver A-01.
 - `bash ./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. 16 pruebas, 0 fallos: `AlertEngineTest` 10, `Esp32JsonTest` 5, `ExampleUnitTest` 1 (de plantilla). El APK debug se genera.
 
-**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9; A-133 sigue abierto porque el usuario descartó el paso 3):**
+**Hallazgos (82 filas, con A-02 y A-03 ya cerrados por P1, A-01 por el paso 1 y A-85 y A-105 por el paso 2, A-136 y A-137 por el paso 4, A-138 por el paso 5, A-05 a A-07 por el paso 22, A-80 a A-83 y A-86 por el paso 17, A-84 por el paso 18, A-40 y A-41 por el paso 10, A-24 y A-25 por el paso 6, A-11, A-14 y A-15 por el paso 7, A-20 y A-22 por el paso 8, A-30 y A-35 por el paso 9, A-53 por el paso 11; A-133 sigue abierto porque el usuario descartó el paso 3):**
 
 | Estado | Cantidad |
 | ------ | -------: |
-| Cumple | 61 |
-| Parcial | 8 |
+| Cumple | 62 |
+| Parcial | 7 |
 | Falta | 7 |
 | Incorrecto | 3 |
 | Sobra | 3 |
@@ -30,7 +30,7 @@ Las rutas de código son relativas a `app/src/main/java/com/uvitos/babenitor/`, 
 | Bloqueante | 0 |
 | Alta | 6 |
 | Media | 2 |
-| Baja | 13 |
+| Baja | 12 |
 
 **Las 3 cosas más graves:**
 
@@ -126,7 +126,7 @@ Estados: **Cumple**, **Parcial**, **Falta**, **Incorrecto**, **Sobra**. Severida
 | A-50 | HU-03 CA-1 | Cumple | — | `AlertEngine.kt:108-112` "El bebé está llorando"; prueba `AlertEngineTest.kt:84-92` | — |
 | A-51 | HU-03 CA-4 "Audio no disponible" | Cumple | — | `HomeScreen.kt:113`; un estado desconocido → `NoDisponible` (`esp32/Esp32Json.kt:31`) | — |
 | A-52 | HU-04 CA-1 | Cumple | — | `AlertEngine.kt:113-117` "Sonido fuerte en la habitación"; la app no aplica umbral | — |
-| A-53 | Matriz §10 HU-03/04 | Parcial | Baja | No hay prueba del motor para `loud`, para `quiet` (sin falsa alarma) ni para datos de audio viejos | Agregar las pruebas |
+| A-53 | Matriz §10 HU-03/04 | Cumple (paso 11) | Baja | No hay prueba del motor para `loud`, para `quiet` (sin falsa alarma) ni para datos de audio viejos | Agregar las pruebas |
 | A-54 | Spec §2 | Sobra | Baja | `Esp32Json.kt:28-41` lee `crying`, `humidity` y `sound_db`, que no están en el contrato de la spec; `humidity` y `sound_db` no se usan | Se decide con P1 |
 
 ### 2.7 HU-06 Temperatura (Must)
@@ -398,7 +398,7 @@ Cada paso es un commit pequeño que hace el usuario. Al terminar un paso se marc
   - Prueba manual: 10 pruebas con el muñeco (≥ 8).
   - Depende: nada.
 
-- [ ] **Paso 11. HU-03 y HU-04: pruebas de sonido**
+- [x] **Paso 11. HU-03 y HU-04: pruebas de sonido** — hecho: `./gradlew testDebugUnitTest` → BUILD SUCCESSFUL, 63 pruebas, 0 fallos (`AlertEngineTest` 4 nuevas). Las pruebas van del JSON de la placa a la alerta: `crying` → "El bebé está llorando", `loud` → "Sonido fuerte en la habitación", `quiet`, un valor desconocido o sin campo → sin alerta; audio con `age_ms` > 30 s o placa desconectada → sin alerta; llanto y sonido fuerte son eventos distintos. Sin cambios en el código de la app. Pendiente la prueba manual.
   - Objetivo: cubrir con pruebas el mapeo de `sound_state` a alertas.
   - Cierra: A-53.
   - Archivos: `app/src/test/.../alerts/AlertEngineTest.kt`.
